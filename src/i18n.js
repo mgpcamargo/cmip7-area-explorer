@@ -305,10 +305,19 @@
         [
           "08",
           "What licenses govern CMIP7 datasets and this web application, and how do I cite it?",
-          'All CMIP7 model outputs are released under <strong>Creative Commons Attribution 4.0 (<span class="mono">CC-BY-4.0</span>)</strong>. Please cite the participating modeling groups and WCRP CMIP7 in publications. <strong>CMIP7 Area Explorer</strong> is an open-source utility (<a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>) developed at IAG/USP; formal software citation metadata is available via <a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/CITATION.cff" target="_blank" rel="noopener noreferrer"><span class="mono">CITATION.cff</span></a> on GitHub.'
+          'All CMIP7 model outputs are released under <strong>Creative Commons Attribution 4.0 (<span class="mono">CC-BY-4.0</span>)</strong>; cite the participating modeling groups, ESGF-NG dataset DOIs, and the CMIP7 overview paper (<a href="https://doi.org/10.5194/gmd-18-6671-2025" target="_blank" rel="noopener noreferrer">Dunne et al., 2025</a>). <strong>CMIP7 Area Explorer</strong> is open-source (<a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>) developed at IAG/USP and archived on Zenodo (<a href="https://doi.org/10.5281/zenodo.24599748" target="_blank" rel="noopener noreferrer"><span class="mono">10.5281/zenodo.24599748</span></a>); click <a href="#cite" onclick="openCiteModal(event)">How to Cite</a> in the footer to copy APA or BibTeX references.'
         ]
       ],
-      footerSecondary: 'Developed by <strong>Marcelo G. P. Camargo</strong> · Dept. of Atmospheric Sciences (IAG/USP) · <a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a> · CMIP7 model datasets are licensed under <strong>CC-BY-4.0</strong>.'
+      footerSecondary: 'Developed by <strong>Marcelo G. P. Camargo</strong> · Dept. of Atmospheric Sciences (IAG/USP) · <a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a> · <a href="#cite" onclick="openCiteModal(event)">How to Cite</a> · CMIP7 model datasets are licensed under <strong>CC-BY-4.0</strong>.',
+      citeModalTitle: "How to Cite",
+      citeCmipTitle: "1. Citing CMIP7 & Datasets (CC-BY-4.0)",
+      citeCmipBody: "All CMIP7 model outputs are licensed under <strong>CC-BY-4.0</strong>. Credit the participating modeling groups and ESGF-NG dataset DOIs, and cite the CMIP7 overview paper:",
+      citeCmipLink: "CMIP7 Guidance ↗",
+      citeAppTitle: "2. Citing CMIP7 Area Explorer (Optional)",
+      citeAppNote: "If this portal or its generated scripts helped your workflow, you may acknowledge it using the Zenodo DOI below:",
+      btnCopyApa: "Copy APA",
+      btnCopyBibtex: "Copy BibTeX",
+      btnZenodoDoi: "Zenodo DOI ↗"
     },
 
     pt: {
@@ -598,10 +607,19 @@
         [
           "08",
           "Quais licenças regem os dados CMIP7 e esta aplicação, e como devo citá-la?",
-          'Todos os dados dos modelos CMIP7 são distribuídos sob licença <strong>Creative Commons Atribuição 4.0 (<span class="mono">CC-BY-4.0</span>)</strong>. Cite os grupos de modelagem participantes e o WCRP CMIP7 em suas publicações. O <strong>CMIP7 Area Explorer</strong> é uma ferramenta de código aberto (<a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licença MIT</a>) desenvolvida no IAG/USP; os metadados formais de citação estão disponíveis em <a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/CITATION.cff" target="_blank" rel="noopener noreferrer"><span class="mono">CITATION.cff</span></a> no GitHub.'
+          'Todos os dados dos modelos CMIP7 são distribuídos sob licença <strong>Creative Commons Atribuição 4.0 (<span class="mono">CC-BY-4.0</span>)</strong>; cite os grupos de modelagem participantes, os DOIs na ESGF-NG e o artigo de referência do CMIP7 (<a href="https://doi.org/10.5194/gmd-18-6671-2025" target="_blank" rel="noopener noreferrer">Dunne et al., 2025</a>). O <strong>CMIP7 Area Explorer</strong> tem código aberto (<a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licença MIT</a>), foi desenvolvido no IAG/USP e está arquivado no Zenodo (<a href="https://doi.org/10.5281/zenodo.24599748" target="_blank" rel="noopener noreferrer"><span class="mono">10.5281/zenodo.24599748</span></a>); clique em <a href="#cite" onclick="openCiteModal(event)">Como Citar</a> no rodapé para copiar APA ou BibTeX.'
         ]
       ],
-      footerSecondary: 'Desenvolvido por <strong>Marcelo G. P. Camargo</strong> · Depto. de Ciências Atmosféricas (IAG/USP) · <a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licença MIT</a> · Os dados dos modelos CMIP7 são licenciados sob <strong>CC-BY-4.0</strong>.'
+      footerSecondary: 'Desenvolvido por <strong>Marcelo G. P. Camargo</strong> · Depto. de Ciências Atmosféricas (IAG/USP) · <a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licença MIT</a> · <a href="#cite" onclick="openCiteModal(event)">Como Citar</a> · Os dados dos modelos CMIP7 são licenciados sob <strong>CC-BY-4.0</strong>.',
+      citeModalTitle: "Como Citar",
+      citeCmipTitle: "1. Citando o CMIP7 e os Dados (CC-BY-4.0)",
+      citeCmipBody: "Todos os dados dos modelos CMIP7 são licenciados sob <strong>CC-BY-4.0</strong>. Cite os grupos de modelagem participantes, os DOIs dos conjuntos na ESGF-NG e o artigo de referência do CMIP7:",
+      citeCmipLink: "Guia CMIP7 ↗",
+      citeAppTitle: "2. Citando o CMIP7 Area Explorer (Opcional)",
+      citeAppNote: "Se este portal ou seus scripts ajudaram no seu fluxo de trabalho, você pode citá-lo usando o DOI do Zenodo abaixo:",
+      btnCopyApa: "Copiar APA",
+      btnCopyBibtex: "Copiar BibTeX",
+      btnZenodoDoi: "DOI no Zenodo ↗"
     },
 
     es: {
@@ -891,10 +909,19 @@
         [
           "08",
           "¿Qué licencias rigen los datos CMIP7 y esta aplicación web, y cómo debo citarla?",
-          'Todos los resultados de los modelos CMIP7 se publican bajo <strong>Creative Commons Atribución 4.0 (<span class="mono">CC-BY-4.0</span>)</strong>. Cita siempre a los grupos de modelado participantes y a WCRP CMIP7 en tus publicaciones. <strong>CMIP7 Area Explorer</strong> es una herramienta de código abierto (<a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licencia MIT</a>) desarrollada en IAG/USP; los metadatos formales de citación están disponibles en <a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/CITATION.cff" target="_blank" rel="noopener noreferrer"><span class="mono">CITATION.cff</span></a> en GitHub.'
+          'Todos los resultados de los modelos CMIP7 se publican bajo <strong>Creative Commons Atribución 4.0 (<span class="mono">CC-BY-4.0</span>)</strong>; cita a los grupos de modelado participantes, los DOIs en ESGF-NG y el artículo de referencia de CMIP7 (<a href="https://doi.org/10.5194/gmd-18-6671-2025" target="_blank" rel="noopener noreferrer">Dunne et al., 2025</a>). <strong>CMIP7 Area Explorer</strong> es de código abierto (<a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licencia MIT</a>), desarrollado en IAG/USP y archivado en Zenodo (<a href="https://doi.org/10.5281/zenodo.24599748" target="_blank" rel="noopener noreferrer"><span class="mono">10.5281/zenodo.24599748</span></a>); haz clic en <a href="#cite" onclick="openCiteModal(event)">Cómo Citar</a> en el pie de página para copiar APA o BibTeX.'
         ]
       ],
-      footerSecondary: 'Desarrollado por <strong>Marcelo G. P. Camargo</strong> · Depto. de Ciencias Atmosféricas (IAG/USP) · <a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licencia MIT</a> · Los datos de modelos CMIP7 tienen licencia <strong>CC-BY-4.0</strong>.'
+      footerSecondary: 'Desarrollado por <strong>Marcelo G. P. Camargo</strong> · Depto. de Ciencias Atmosféricas (IAG/USP) · <a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Licencia MIT</a> · <a href="#cite" onclick="openCiteModal(event)">Cómo Citar</a> · Los datos de modelos CMIP7 tienen licencia <strong>CC-BY-4.0</strong>.',
+      citeModalTitle: "Cómo Citar",
+      citeCmipTitle: "1. Citación de CMIP7 y Datos (CC-BY-4.0)",
+      citeCmipBody: "Todos los datos de los modelos CMIP7 tienen licencia <strong>CC-BY-4.0</strong>. Cita a los grupos de modelado participantes, los DOIs de los conjuntos en ESGF-NG y el artículo de referencia de CMIP7:",
+      citeCmipLink: "Guía CMIP7 ↗",
+      citeAppTitle: "2. Citación de CMIP7 Area Explorer (Opcional)",
+      citeAppNote: "Si este portal o sus scripts facilitaron tu flujo de trabajo, puedes reconocerlo usando el DOI de Zenodo a continuación:",
+      btnCopyApa: "Copiar APA",
+      btnCopyBibtex: "Copiar BibTeX",
+      btnZenodoDoi: "DOI en Zenodo ↗"
     }
   };
 

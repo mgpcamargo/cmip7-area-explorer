@@ -57,15 +57,16 @@ python3 scripts/cmip7_check_area.py \
 
 ## Citation & License
 
-- **Software License**: [MIT License](LICENSE) — Copyright (c) 2026 Marcelo G. P. Camargo (Department of Atmospheric Sciences, IAG/USP).
-- **Citation**: Metadata provided in [`CITATION.cff`](CITATION.cff) (use GitHub's *"Cite this repository"* button) · DOI: **[10.5281/zenodo.24599748](https://doi.org/10.5281/zenodo.24599748)**.
+- **Software License**: [MIT License](LICENSE) · Copyright (c) 2026 Marcelo G. P. Camargo (Department of Atmospheric Sciences, IAG/USP).
+- **Citation**: Click **How to Cite** in the portal footer or use [`CITATION.cff`](CITATION.cff) · Zenodo DOI: **[10.5281/zenodo.24599748](https://doi.org/10.5281/zenodo.24599748)**.
 - **Data & Map Credits**:
-  - CMIP7 model datasets: WCRP CMIP7 participating modeling groups (**CC-BY-4.0**).
+  - CMIP7 model datasets: WCRP CMIP7 participating modeling groups (**CC-BY-4.0**) & overview paper **Dunne et al. (2025)** ([10.5194/gmd-18-6671-2025](https://doi.org/10.5194/gmd-18-6671-2025)).
   - Vector boundaries & lakes: Natural Earth 1:50m (**Public Domain**).
   - Satellite imagery tiles: ESA Copernicus Sentinel-2 Cloudless via EOX IT Services GmbH (**CC-BY-4.0**).
 
 ## CMIP7 References
 
-- [WCRP CMIP7 Guidance](https://wcrp-cmip.github.io/cmip7-guidance/)
+- [Dunne et al. (2025) · CMIP7 & Fast Track Overview (GMD)](https://doi.org/10.5194/gmd-18-6671-2025)
+- [WCRP CMIP7 Guidance & Documentation](https://wcrp-cmip.github.io/cmip7-guidance/latest/)
 - [WCRP-CMIP Tools Database](https://wcrp-cmip.org/tools/)
 - [ESGF MetaGrid Portal](https://metagrid.esgf-west.org/)

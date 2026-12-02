@@ -2122,6 +2122,7 @@ esgpull download
         state.codeMenuOpen = false;
         syncCodeMethodUi();
       }
+      closeCiteModal();
     }
   });
 
@@ -2164,6 +2165,46 @@ esgpull download
 
   function copyCdoCommand(btn) {
     copyWithFeedback(getCdoCommand(), btn, tr("btnCopyCdo"), tr("btnCopied"));
+  }
+
+  function openCiteModal(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const modal = document.getElementById("cite-modal");
+    if (modal) modal.classList.remove("hidden");
+  }
+
+  function closeCiteModal() {
+    const modal = document.getElementById("cite-modal");
+    if (modal) modal.classList.add("hidden");
+  }
+
+  function copyCitation(fmt, btn) {
+    const citations = {
+      "cmip7-apa": "Dunne, J. P., Hewitt, H. T., Arblaster, J. M., Bonou, F., Boucher, O., Cavazos, T., Dingley, B., Durack, P. J., Hassler, B., Juckes, M., Miyakawa, T., Mizielinski, M., Naik, V., Nicholls, Z., O'Rourke, E., Pincus, R., Sanderson, B. M., Simpson, I. R., & Taylor, K. E. (2025). An evolving Coupled Model Intercomparison Project phase 7 (CMIP7) and Fast Track in support of future climate assessment. Geoscientific Model Development, 18, 6671–6700. https://doi.org/10.5194/gmd-18-6671-2025",
+      "cmip7-bibtex": `@article{dunne_2025_cmip7,
+  author  = {Dunne, John P. and Hewitt, Helene T. and Arblaster, Julie M. and Bonou, F. and Boucher, Olivier and Cavazos, Tereza and Dingley, Beth and Durack, Paul J. and Hassler, Birgit and Juckes, Martin and Miyakawa, Tomoki and Mizielinski, Matthew and Naik, Vaishali and Nicholls, Zebedee and O'Rourke, Eleanor and Pincus, Robert and Sanderson, Benjamin M. and Simpson, Isla R. and Taylor, Karl E.},
+  title   = {An evolving Coupled Model Intercomparison Project phase 7 (CMIP7) and Fast Track in support of future climate assessment},
+  journal = {Geoscientific Model Development},
+  volume  = {18},
+  pages   = {6671--6700},
+  year    = {2025},
+  doi     = {10.5194/gmd-18-6671-2025},
+  url     = {https://doi.org/10.5194/gmd-18-6671-2025}
+}`,
+      apa: "Camargo, M. G. P. (2026). CMIP7 Area Explorer & ESGF-NG Web Portal (Version 1.2.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24599748",
+      bibtex: `@software{camargo_2026_cmip7_area_explorer,
+  author       = {Camargo, Marcelo G. P.},
+  title        = {CMIP7 Area Explorer \\& ESGF-NG Web Portal},
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {1.2.2},
+  doi          = {10.5281/zenodo.24599748},
+  url          = {https://doi.org/10.5281/zenodo.24599748}
+}`
+    };
+    const isBib = fmt.endsWith("bibtex");
+    const label = isBib ? tr("btnCopyBibtex") : tr("btnCopyApa");
+    copyWithFeedback(citations[fmt] || citations.apa, btn, label, tr("btnCopied"));
   }
 
   window.__onLanguageChanged = function () {
@@ -2223,7 +2264,10 @@ esgpull download
     setBasemap,
     toggleMapOverlay,
     copyCode,
-    copyCdoCommand
+    copyCdoCommand,
+    openCiteModal,
+    closeCiteModal,
+    copyCitation
   });
 
   try {
