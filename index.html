@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles/main.css?v=12" />
+  <link rel="stylesheet" href="styles/main.css?v=13" />
 </head>
 <body>
 
@@ -62,6 +62,13 @@
                 <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
               </svg>
               <span data-i18n="navExplorer">Area Explorer</span>
+            </button>
+            <button id="tab-btn-quickstart" onclick="switchMainTab('quickstart')">
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+              </svg>
+              <span data-i18n="navQuickStart">Quick Start</span>
             </button>
             <button id="tab-btn-guides" onclick="switchMainTab('guides')">
               <svg class="nav-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -235,7 +242,7 @@
       </div>
 
       <!-- Full-width Two-Path Guidance Strip -->
-      <section class="card two-path-banner">
+      <section class="card two-path-banner" data-gloss-scope>
         <div id="two-path-title" class="two-path-heading" data-i18n="twoPathTitleDefault">Two ways to get this area:</div>
         <div class="two-path-grid">
           <div class="path-card path-recommended">
@@ -250,43 +257,55 @@
       </section>
 
       <!-- Variables & Live ESGF-NG Dataset Browser -->
-      <section class="card">
+      <section id="step02-card" class="card">
         <div class="map-toolbar">
           <div>
             <div class="section-heading">
               <span class="step-num mono">02</span>
               <h2 data-i18n="step02Title">Select Variable &amp; Search Catalog</h2>
             </div>
-            <p class="muted small section-desc" data-i18n="step02Desc">Pick a climate variable and scenario to find available datasets.</p>
+            <p class="muted small section-desc">
+              <span data-i18n="step02Desc">Pick a climate variable and scenario to find available datasets.</span>
+              <a href="#quickstart" class="step02-qs-link" onclick="switchMainTab('quickstart'); return false;" data-i18n="step02QuickStartLink">Not sure what to pick? Open Quick Start →</a>
+            </p>
           </div>
           <div class="btn-group">
-            <select id="filter-domain" onchange="renderVariablesTable()" aria-label="Filter by realm">
-              <option value="all" data-i18n="domainAll">All Realms / Domains</option>
-              <option value="atmos" data-i18n="domainAtmos">Atmosphere (atmos)</option>
-              <option value="ocean" data-i18n="domainOcean">Ocean (ocean)</option>
-              <option value="land" data-i18n="domainLand">Land (land)</option>
-              <option value="seaIce" data-i18n="domainSeaIce">Sea Ice (seaIce)</option>
-              <option value="ocnBgchem" data-i18n="domainOcnBgchem">Ocean Biogeochem (ocnBgchem)</option>
-            </select>
-            <select id="select-experiment" onchange="onFilterChanged()" aria-label="Select CMIP7 experiment">
-              <option value="historical" data-i18n="expHistorical">historical (1850–2021)</option>
-              <option value="esm-hist" data-i18n="expEsmHist">esm-hist (Emissions-driven)</option>
-              <option value="scen7-vl" data-i18n="expScenVl">scen7-vl (ScenarioMIP Very Low)</option>
-              <option value="scen7-m" data-i18n="expScenM">scen7-m (ScenarioMIP Medium)</option>
-              <option value="scen7-h" data-i18n="expScenH">scen7-h (ScenarioMIP High)</option>
-              <option value="amip" data-i18n="expAmip">amip (Atmos-only)</option>
-              <option value="piControl" data-i18n="expPiControl">piControl (Pre-industrial)</option>
-              <option value="1pctCO2" data-i18n="exp1pct">1pctCO2 (Idealized)</option>
-              <option value="abrupt-4xCO2" data-i18n="expAbrupt">abrupt-4xCO2 (Idealized)</option>
-            </select>
-            <select id="select-grid" onchange="onFilterChanged()" aria-label="Select CMIP7 grid label">
-              <option value="any" data-i18n="gridAny">Any CMIP7 grid_label</option>
-              <option value="g110" data-i18n="gridG110">g110 (Atmos/Land standard)</option>
-              <option value="g126" data-i18n="gridG126">g126 (Ocean standard)</option>
-              <option value="g108" data-i18n="gridG108">g108 (Atmos vector/wind)</option>
-              <option value="g124" data-i18n="gridG124">g124 (Ocean vector)</option>
-              <option value="g216">g216</option>
-            </select>
+            <span class="ctrl-help-group">
+              <select id="filter-domain" onchange="renderVariablesTable()" aria-label="Filter by realm">
+                <option value="all" data-i18n="domainAll">All Realms / Domains</option>
+                <option value="atmos" data-i18n="domainAtmos">Atmosphere (atmos)</option>
+                <option value="ocean" data-i18n="domainOcean">Ocean (ocean)</option>
+                <option value="land" data-i18n="domainLand">Land (land)</option>
+                <option value="seaIce" data-i18n="domainSeaIce">Sea Ice (seaIce)</option>
+                <option value="ocnBgchem" data-i18n="domainOcnBgchem">Ocean Biogeochem (ocnBgchem)</option>
+              </select>
+              <button type="button" class="field-qmark" data-help-key="helpRealm" aria-label="Explain Realm filter">?</button>
+            </span>
+            <span class="ctrl-help-group">
+              <select id="select-experiment" onchange="onFilterChanged()" aria-label="Select CMIP7 experiment">
+                <option value="historical" data-i18n="expHistorical">historical (1850–2021)</option>
+                <option value="esm-hist" data-i18n="expEsmHist">esm-hist (Emissions-driven)</option>
+                <option value="scen7-vl" data-i18n="expScenVl">scen7-vl (ScenarioMIP Very Low)</option>
+                <option value="scen7-m" data-i18n="expScenM">scen7-m (ScenarioMIP Medium)</option>
+                <option value="scen7-h" data-i18n="expScenH">scen7-h (ScenarioMIP High)</option>
+                <option value="amip" data-i18n="expAmip">amip (Atmos-only)</option>
+                <option value="piControl" data-i18n="expPiControl">piControl (Pre-industrial)</option>
+                <option value="1pctCO2" data-i18n="exp1pct">1pctCO2 (Idealized)</option>
+                <option value="abrupt-4xCO2" data-i18n="expAbrupt">abrupt-4xCO2 (Idealized)</option>
+              </select>
+              <button type="button" class="field-qmark" data-help-key="helpExperiment" aria-label="Explain Experiment filter">?</button>
+            </span>
+            <span class="ctrl-help-group">
+              <select id="select-grid" onchange="onFilterChanged()" aria-label="Select CMIP7 grid label">
+                <option value="any" data-i18n="gridAny">Any CMIP7 grid_label</option>
+                <option value="g110" data-i18n="gridG110">g110 (Atmos/Land standard)</option>
+                <option value="g126" data-i18n="gridG126">g126 (Ocean standard)</option>
+                <option value="g108" data-i18n="gridG108">g108 (Atmos vector/wind)</option>
+                <option value="g124" data-i18n="gridG124">g124 (Ocean vector)</option>
+                <option value="g216">g216</option>
+              </select>
+              <button type="button" class="field-qmark" data-help-key="helpGrid" aria-label="Explain Grid Label filter">?</button>
+            </span>
             <input id="input-time-start" class="mono date-input" type="text" value="1980-01-01" onchange="updateGeneratedCode()" title="Start date (YYYY-MM-DD)" aria-label="Start date" data-i18n-title="startDateTitle" />
             <input id="input-time-end" class="mono date-input" type="text" value="2020-12-31" onchange="updateGeneratedCode()" title="End date (YYYY-MM-DD)" aria-label="End date" data-i18n-title="endDateTitle" />
           </div>
@@ -297,12 +316,12 @@
             <thead>
               <tr>
                 <th data-i18n="thVarId">Var ID</th>
-                <th data-i18n="thBranded">CMIP7 Branded Name</th>
+                <th><span class="th-help-inline"><span data-i18n="thBranded">CMIP7 Branded Name</span><button type="button" class="field-qmark" data-help-key="helpBranded" aria-label="Explain CMIP7 Branded Name">?</button></span></th>
                 <th data-i18n="thDesc">Description</th>
                 <th data-i18n="thRealm">Realm (Mask)</th>
                 <th data-i18n="thFreq">Freq</th>
                 <th data-i18n="thCmip6">CMIP6 Legacy</th>
-                <th data-i18n="thAreaStatus">Area Status</th>
+                <th><span class="th-help-inline"><span data-i18n="thAreaStatus">Area Status</span><button type="button" class="field-qmark" data-help-key="helpAreaStatus" aria-label="Explain Area Status">?</button></span></th>
               </tr>
             </thead>
             <tbody id="variables-tbody"></tbody>
@@ -419,9 +438,75 @@
 
     </div>
 
-    <!-- MAIN TAB 2: GUIDES -->
+    <!-- MAIN TAB 2: QUICK START -->
+    <div id="panel-quickstart" class="stack-lg hidden">
+      <section class="card qs-chooser-card" data-gloss-scope>
+        <div class="map-toolbar" style="margin-bottom:12px;">
+          <div>
+            <div class="section-heading">
+              <span class="heading-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+                </svg>
+              </span>
+              <h2 data-i18n="qsTitle">Not sure what to download?</h2>
+            </div>
+            <p class="muted small section-desc" data-i18n="qsSubtitle">Answer three quick questions to get a practical CMIP7 starting point, then apply it directly in Area Explorer while keeping your selected map box.</p>
+          </div>
+        </div>
+
+        <div class="qs-questions-grid">
+          <div class="qs-q-box">
+            <div class="qs-q-label">
+              <svg class="qs-mini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="3"></circle></svg>
+              <span data-i18n="qsQ1">1. What question are you exploring?</span>
+            </div>
+            <div id="qs-goal-chips" class="qs-chip-row"></div>
+          </div>
+          <div class="qs-q-box">
+            <div class="qs-q-label">
+              <svg class="qs-mini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <span data-i18n="qsQ2">2. Your background with climate data?</span>
+            </div>
+            <div id="qs-role-chips" class="qs-chip-row"></div>
+          </div>
+          <div class="qs-q-box">
+            <div class="qs-q-label">
+              <svg class="qs-mini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+              <span data-i18n="qsQ3">3. Target time window?</span>
+            </div>
+            <div id="qs-time-chips" class="qs-chip-row"></div>
+          </div>
+        </div>
+
+        <div id="qs-chooser-output" class="qs-result-box" data-gloss-scope></div>
+      </section>
+
+      <section class="card">
+        <div class="map-toolbar" style="margin-bottom:14px;">
+          <div>
+            <div class="section-heading">
+              <span class="heading-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="3" width="7" height="7"></rect>
+                  <rect x="14" y="14" width="7" height="7"></rect>
+                  <rect x="3" y="14" width="7" height="7"></rect>
+                </svg>
+              </span>
+              <h2 data-i18n="qsTopicsTitle">Explore by Topic</h2>
+            </div>
+            <p class="muted small section-desc" data-i18n="qsTopicsDesc">Pick a common climate topic to pre-fill the matching variable, scenario, and time window in Step 02.</p>
+          </div>
+        </div>
+        <div id="qs-topics-grid" class="qs-topics-grid"></div>
+      </section>
+    </div>
+
+    <!-- MAIN TAB 3: GUIDES -->
     <div id="panel-guides" class="stack-lg hidden">
-      <section class="card visual-guide-banner">
+      <section class="card visual-guide-banner" data-gloss-scope>
         <div class="visual-guide-copy">
           <span class="heading-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -437,231 +522,6 @@
           </div>
         </div>
         <a id="visual-guide-link" class="visual-guide-cta" href="docs/CMIP7_Area_Explorer_Visual_Guide.pdf" target="_blank" rel="noopener noreferrer" data-i18n="visualGuideCta">Open Visual Guide ↗</a>
-      </section>
-
-      <div class="grid-2 grid-2-md">
-        <div class="card">
-          <div class="section-heading">
-            <span class="step-num mono">01</span>
-            <h2 data-i18n="guide01Title">How CMIP7 Data Access Works</h2>
-          </div>
-          <ul class="guide-list muted" data-i18n-html="guide01Body">
-            <li><strong style="color:var(--fg);">Modern STAC catalog search:</strong> CMIP7 replaces legacy ESGF nodes with cloud-friendly STAC APIs (<span class="mono">discovery.east.esgf.io</span>, <span class="mono">api.stac.esgf.ceda.ac.uk</span>).</li>
-            <li><strong style="color:var(--fg);">Institutional / GitHub sign-in (No OpenID):</strong> Authenticate on MetaGrid (<span class="mono">metagrid.esgf-west.org</span>) using Institutional SSO or GitHub when required.</li>
-            <li><strong style="color:var(--fg);">Global files + local Python cropping:</strong> Official ESGF mirrors host full-globe <span class="mono">.nc</span> files under <strong>CC-BY-4.0</strong>. This tool builds an <span class="mono">intake-esgf</span> + <span class="mono">xarray</span> script that subsets your exact bounding box and saves a regional NetCDF4 file.</li>
-          </ul>
-        </div>
-        <div class="card">
-          <div class="section-heading">
-            <span class="step-num mono">02</span>
-            <h2 data-i18n="guide02Title">CMIP7 Branded Variable Syntax</h2>
-          </div>
-          <p class="muted" style="margin-top:10px;" data-i18n-html="guide02Intro">Instead of CMIP6 table prefixes like <span class="mono">day.tasmax</span>, CMIP7 places the root physical variable first followed by structured branding suffixes:</p>
-          <div class="code-box mono small" style="padding:10px 12px;">tas_tmax-h2m-hxy-u</div>
-          <ul class="guide-list muted" data-i18n-html="guide02Body">
-            <li><span class="mono" style="color:var(--fg);">tas</span>: root variable (air temperature; <span class="mono">pr</span> = precipitation, <span class="mono">tos</span> = sea surface temp)</li>
-            <li><span class="mono" style="color:var(--fg);">tmax / tavg</span>: temporal statistic (daily maximum vs. time mean)</li>
-            <li><span class="mono" style="color:var(--fg);">h2m</span>: vertical coordinate (2m height; <span class="mono">u</span> = unlevelled/surface)</li>
-            <li><span class="mono" style="color:var(--fg);">u / sea / lnd</span>: horizontal area mask (unmasked everywhere, ocean-only, or land-only)</li>
-          </ul>
-        </div>
-        <div class="card">
-          <div class="section-heading">
-            <span class="step-num mono">03</span>
-            <h2 data-i18n="guide03Title">Standardized Grids &amp; Experiments</h2>
-          </div>
-          <ul class="guide-list muted" data-i18n-html="guide03Body">
-            <li><strong style="color:var(--fg);">Grid labels (<span class="mono">grid_label</span>):</strong> Codes such as <span class="mono">g110</span> (atmosphere/land) or <span class="mono">g126</span> (ocean) identify MIP-DRS7 grid definitions. Leave set to <strong>Any</strong> unless comparing a single target grid.</li>
-            <li><strong style="color:var(--fg);">Core &amp; ScenarioMIP experiments:</strong> Includes <span class="mono">historical</span>, <span class="mono">esm-hist</span> (emissions-driven), <span class="mono">piControl</span>, <span class="mono">amip</span>, idealized CO₂ runs, and <span class="mono">scen7-vl</span> / <span class="mono">scen7-m</span> / <span class="mono">scen7-h</span> projections.</li>
-          </ul>
-        </div>
-        <div class="card">
-          <div class="section-heading">
-            <span class="step-num mono">04</span>
-            <h2 data-i18n="guide04Title">Choosing a Download Workflow</h2>
-          </div>
-          <ul class="guide-list muted" data-i18n-html="guide04Body">
-            <li><strong style="color:var(--fg);">Regional subset only:</strong> Click <strong style="color:var(--fg);">Download .py</strong> (or <strong style="color:var(--fg);">Copy</strong>) under <strong style="color:var(--fg);">Python Area Crop ★</strong> in Step 03 and run it locally in Python to fetch and save a cropped <span class="mono">.nc</span> file.</li>
-            <li><strong style="color:var(--fg);">Direct full-globe NetCDF files:</strong> Use <strong style="color:var(--fg);">Download Global .nc ↗</strong> or <strong style="color:var(--fg);">wget (.sh)</strong>, then crop locally with <span class="mono">cdo sellonlatbox,...</span>.</li>
-            <li><strong style="color:var(--fg);">Advanced / HPC workflows:</strong> Open <strong style="color:var(--fg);">Other methods ▾</strong> in Step 03 for raw <span class="mono">STAC API (cURL)</span> queries, <span class="mono">ESGpull</span> CLI (<span class="mono">v0.10.0+</span>), or <strong>Globus</strong> via <a href="https://metagrid.esgf-west.org/" target="_blank" rel="noopener noreferrer">ESGF MetaGrid</a>.</li>
-          </ul>
-        </div>
-      </div>
-
-      <section class="card">
-        <div class="section-heading">
-          <span class="heading-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
-              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
-            </svg>
-          </span>
-          <h2 data-i18n="glossaryTitle">Glossary</h2>
-        </div>
-
-        <div class="table-wrap glossary-table-wrap">
-          <table class="glossary-table">
-            <thead>
-              <tr>
-                <th data-i18n="thAcronym">Acronym</th>
-                <th data-i18n="thMeaning">Meaning</th>
-                <th data-i18n="thExplanation">Explanation</th>
-              </tr>
-            </thead>
-            <tbody id="glossary-tbody">
-              <tr>
-                <td class="mono glossary-acronym">AMIP</td>
-                <td class="glossary-meaning">Atmospheric Model Intercomparison Project</td>
-                <td class="muted">A standardized climate experiment running atmosphere-only models forced by observed sea surface temperatures and sea ice.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">API</td>
-                <td class="glossary-meaning">Application Programming Interface</td>
-                <td class="muted">A structured software interface allowing scripts and web applications to query live ESGF-NG catalogs programmatically.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">CC-BY-4.0</td>
-                <td class="glossary-meaning">Creative Commons Attribution 4.0 International</td>
-                <td class="muted">The open data license under which CMIP7 model outputs are published, requiring attribution to the modeling groups.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">CDO</td>
-                <td class="glossary-meaning">Climate Data Operators</td>
-                <td class="muted">A command-line toolkit for manipulating gridded climate files, used via <span class="mono">sellonlatbox</span> to crop global NetCDF files locally.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">CLI</td>
-                <td class="glossary-meaning">Command-Line Interface</td>
-                <td class="muted">A text-based terminal interface used to execute tools such as <span class="mono">esgpull</span>, <span class="mono">cdo</span>, and standalone Python scripts.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">CMIP7</td>
-                <td class="glossary-meaning">Coupled Model Intercomparison Project Phase 7</td>
-                <td class="muted">The seventh phase of the global WCRP framework coordinating standardized climate model experiments and data releases.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">CMIP7-AFT</td>
-                <td class="glossary-meaning">CMIP7 Assessment Fast Track</td>
-                <td class="muted">Priority CMIP7 model simulations released ahead of the full archive to support upcoming international climate assessments.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">CMIP-IPO</td>
-                <td class="glossary-meaning">CMIP International Project Office</td>
-                <td class="muted">The international coordination office supporting CMIP governance, technical standards, and modeling community outreach.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">CMOR</td>
-                <td class="glossary-meaning">Climate Model Output Rewriter</td>
-                <td class="muted">The standard software library and formatting convention traditionally used to structure climate model variables and metadata.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">CORS</td>
-                <td class="glossary-meaning">Cross-Origin Resource Sharing</td>
-                <td class="muted">A browser security mechanism enabled by ESGF-NG STAC endpoints so this client-side page can query live datasets directly.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">cURL</td>
-                <td class="glossary-meaning">Client URL</td>
-                <td class="muted">A command-line utility for transferring data over HTTP/HTTPS, used in Step 03 to send STAC catalog search requests.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">ENSO</td>
-                <td class="glossary-meaning">El Niño–Southern Oscillation</td>
-                <td class="muted">A major coupled ocean–atmosphere climate oscillation in the tropical Pacific, monitored via regions such as the Niño 3.4 box.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">EOX</td>
-                <td class="glossary-meaning">EOX IT Services</td>
-                <td class="muted">The geospatial service provider hosting the open Copernicus Sentinel-2 Cloudless satellite tile mosaic used in the map viewer.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">ESA</td>
-                <td class="glossary-meaning">European Space Agency</td>
-                <td class="muted">The European space organization operating the Copernicus Sentinel-2 satellites that capture the Satellite layer imagery.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">ESGF</td>
-                <td class="glossary-meaning">Earth System Grid Federation</td>
-                <td class="muted">The global federated data infrastructure that stores and distributes CMIP climate simulation outputs worldwide.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">ESGF-NG</td>
-                <td class="glossary-meaning">Earth System Grid Federation Next Generation</td>
-                <td class="muted">The modernized ESGF architecture built around cloud-friendly STAC search APIs and federated single sign-on.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">ESM</td>
-                <td class="glossary-meaning">Earth System Model</td>
-                <td class="muted">A comprehensive climate model used in runs like <span class="mono">esm-hist</span> that interactively couples physics with the carbon cycle.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">HPC</td>
-                <td class="glossary-meaning">High-Performance Computing</td>
-                <td class="muted">Supercomputing clusters and institutional workstations commonly used to download and process multi-model NetCDF ensembles.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">IAG/USP</td>
-                <td class="glossary-meaning">Institute of Astronomy, Geophysics and Atmospheric Sciences / University of São Paulo</td>
-                <td class="muted">The academic institute and university in Brazil where CMIP7 Area Explorer was created.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">JSON</td>
-                <td class="glossary-meaning">JavaScript Object Notation</td>
-                <td class="muted">A lightweight text data format used by STAC APIs to return dataset metadata, footprints, and file asset URLs.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">MIP-DRS7</td>
-                <td class="glossary-meaning">Model Intercomparison Project Data Reference Syntax for CMIP7</td>
-                <td class="muted">The official CMIP7 metadata and naming standard defining branded variables, grid labels, realms, and directory layouts.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">MIT</td>
-                <td class="glossary-meaning">Massachusetts Institute of Technology (License)</td>
-                <td class="muted">The permissive open-source software license governing the CMIP7 Area Explorer web application and companion script.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">NetCDF4</td>
-                <td class="glossary-meaning">Network Common Data Form (Version 4)</td>
-                <td class="muted">An HDF5-backed binary scientific file format used across CMIP to store multidimensional gridded climate variables.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">OpenID</td>
-                <td class="glossary-meaning">Open Identity (Legacy ESGF Authentication)</td>
-                <td class="muted">The retired federated login system from legacy ESGF portals, replaced by Institutional SSO and GitHub in ESGF-NG.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">ScenarioMIP</td>
-                <td class="glossary-meaning">Scenario Model Intercomparison Project</td>
-                <td class="muted">The CMIP activity defining future emissions and socioeconomic projection experiments such as <span class="mono">scen7-vl</span>, <span class="mono">scen7-m</span>, and <span class="mono">scen7-h</span>.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">SSO</td>
-                <td class="glossary-meaning">Single Sign-On</td>
-                <td class="muted">Modern institutional or GitHub authentication used on ESGF MetaGrid when transferring large ensembles via Globus.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">STAC</td>
-                <td class="glossary-meaning">SpatioTemporal Asset Catalog</td>
-                <td class="muted">An open geospatial catalog specification enabling fast filtering of climate datasets by bounding box, time, and model properties.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">WCRP</td>
-                <td class="glossary-meaning">World Climate Research Programme</td>
-                <td class="muted">The international scientific body coordinating CMIP and global climate variability and projection research.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">WGS84</td>
-                <td class="glossary-meaning">World Geodetic System 1984</td>
-                <td class="muted">The standard geographic latitude/longitude reference system used for bounding boxes and satellite tile layers.</td>
-              </tr>
-              <tr>
-                <td class="mono glossary-acronym">Zarr</td>
-                <td class="glossary-meaning">Zarr Chunked Array Format</td>
-                <td class="muted">A cloud-optimized chunked array format supported alongside NetCDF by <span class="mono">xarray</span> and <span class="mono">intake-esgf</span>.</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
       </section>
 
       <section class="card">
@@ -685,59 +545,143 @@
         <div id="faq-list" class="faq-list">
           <details class="faq-item">
             <summary><span class="faq-num mono">01</span> Does this website crop and download NetCDF files directly inside my browser?</summary>
-            <div class="faq-body muted">
+            <div class="faq-body muted" data-gloss-scope>
               Official ESGF-NG mirrors distribute full-globe (<span class="mono">_glb_</span>) NetCDF4 files that often span hundreds of megabytes to several gigabytes per simulation. Rather than pulling multi-gigabyte arrays into browser memory, <strong>CMIP7 Area Explorer</strong> queries live ESGF-NG STAC catalogs in real time and generates a reproducible <span class="mono">intake-esgf</span> + <span class="mono">xarray</span> Python script (or <span class="mono">wget</span> + <span class="mono">cdo sellonlatbox</span> workflow) that subsets and saves your exact bounding box on your workstation or HPC environment.
             </div>
           </details>
 
           <details class="faq-item">
             <summary><span class="faq-num mono">02</span> Why do CMIP7 variable names look like <span class="mono">tas_tavg-h2m-hxy-u</span> instead of CMIP6's <span class="mono">Amon.tas</span>?</summary>
-            <div class="faq-body muted">
+            <div class="faq-body muted" data-gloss-scope>
               Under the <strong>MIP-DRS7</strong> standard, CMIP7 replaces opaque CMOR table names with self-describing <strong>branded variable names</strong> formatted as <span class="mono">&lt;root&gt;_&lt;temporal&gt;-&lt;vertical&gt;-&lt;horizontal&gt;-&lt;area_mask&gt;</span>. For example, daily maximum and minimum 2m air temperature share the physical root <span class="mono">tas</span> and are distinguished explicitly as <span class="mono">tas_tmax-h2m-hxy-u</span> and <span class="mono">tas_tmin-h2m-hxy-u</span>. Step 02 displays both the new CMIP7 branded syntax and legacy CMIP6 equivalents side by side.
             </div>
           </details>
 
           <details class="faq-item">
             <summary><span class="faq-num mono">03</span> How are <span class="mono">0°–360°</span> longitudes and Prime Meridian (<span class="mono">0°</span>) crossings handled?</summary>
-            <div class="faq-body muted">
-              Climate models store native longitudes on either <span class="mono">0°..360°E</span> or <span class="mono">-180°..180°</span>. To prevent empty slices or coordinate mismatches, the Step 03 Python script automatically checks <span class="mono">ds.lon.max() &gt; 180</span> at runtime and normalizes longitudes to <span class="mono">-180..180</span> before calling <span class="mono">ds.sel(...)</span>, so regions crossing <span class="mono">0°E</span> (such as Europe, Mediterranean, or West Africa) work seamlessly.
+            <div class="faq-body muted" data-gloss-scope>
+              Both <span class="mono">-180°..180°</span> and <span class="mono">0°..360°</span> values work implicitly in the Step 01 Longitude inputs. In Step 03, the exported Python script automatically checks <span class="mono">ds.lon.max() &gt; 180</span> at runtime and normalizes longitudes before calling <span class="mono">ds.sel(...)</span>, so regions crossing <span class="mono">0°E</span> (such as Europe, Mediterranean, or West Africa) work seamlessly.
             </div>
           </details>
 
           <details class="faq-item">
             <summary><span class="faq-num mono">04</span> What do the <span class="mono">⚠ No ocean in box</span> or <span class="mono">⚠ Low/no sea ice</span> status warnings mean?</summary>
-            <div class="faq-body muted">
-              When you draw or move a box on the 1:50m map, the portal tests spatial intersection against land polygons, ocean waters, and high-latitude polar zones (<span class="mono">|lat| ≥ 58°</span>). If you select an inland continental box (e.g., central Amazonia), ocean-masked variables (<span class="mono">-sea</span>, such as <span class="mono">tos</span> or <span class="mono">fgco2</span>) will contain only missing/masked grid cells (<span class="mono">NaN</span>). These flags are advisory diagnostics—you can still click any variable and query the catalog.
+            <div class="faq-body muted" data-gloss-scope>
+              When you draw or move a box on the 1:50m map, the portal tests spatial intersection against land polygons, ocean waters, and high-latitude polar zones (<span class="mono">|lat| ≥ 58°</span>). If you select an inland continental box (e.g., central Amazonia), ocean-masked variables (<span class="mono">-sea</span>, such as <span class="mono">tos</span> or <span class="mono">fgco2</span>) will contain only missing/masked grid cells (<span class="mono">NaN</span>). These flags are advisory diagnostics, so you can still click any variable and query the catalog.
             </div>
           </details>
 
           <details class="faq-item">
             <summary><span class="faq-num mono">05</span> Why did a live ESGF-NG scan return <span class="mono">0 live datasets found</span> for a specific combination?</summary>
-            <div class="faq-body muted">
+            <div class="faq-body muted" data-gloss-scope>
               CMIP7 and Assessment Fast Track (CMIP7-AFT) simulations are progressively published across federated STAC endpoints (<span class="mono">discovery.east.esgf.io</span> and <span class="mono">api.stac.esgf.ceda.ac.uk</span>). If a specific scenario or grid label currently returns zero matches, try leaving <span class="mono">grid_label</span> set to <strong>Any</strong>, testing core experiments such as <span class="mono">historical</span>, <span class="mono">esm-hist</span>, <span class="mono">piControl</span>, <span class="mono">scen7-vl</span>, or <span class="mono">scen7-h</span>, or running the standalone CLI script <span class="mono">scripts/cmip7_check_area.py</span>.
             </div>
           </details>
 
           <details class="faq-item">
             <summary><span class="faq-num mono">06</span> Do I need an ESGF OpenID account or API key to use this portal or download files?</summary>
-            <div class="faq-body muted">
+            <div class="faq-body muted" data-gloss-scope>
               No API key or login is required to use CMIP7 Area Explorer or download public HTTPS NetCDF assets. Legacy ESGF OpenID has been retired in ESGF-NG; if you later use bulk transfer services such as Globus on <a href="https://metagrid.esgf-west.org/" target="_blank" rel="noopener noreferrer">ESGF MetaGrid</a>, sign-in uses modern Institutional SSO or GitHub authentication.
             </div>
           </details>
 
           <details class="faq-item">
             <summary><span class="faq-num mono">07</span> How do the <span class="mono">Atlas</span> and <span class="mono">Satellite</span> map views and overlays help area selection?</summary>
-            <div class="faq-body muted">
+            <div class="faq-body muted" data-gloss-scope>
               Click the stacked <strong>Layers</strong> icon beneath the zoom buttons (<span class="mono">+ / − / ⟲</span>) to switch between the fast offline <strong>1:50m Vector Atlas</strong> and <strong>Satellite</strong> (ESA Copernicus Sentinel-2 Cloudless), and toggle <strong>Borders &amp; Labels</strong> or the <strong>Lat/Lon Grid</strong>.
             </div>
           </details>
 
           <details class="faq-item">
             <summary><span class="faq-num mono">08</span> What licenses govern CMIP7 datasets and this web application, and how do I cite it?</summary>
-            <div class="faq-body muted">
+            <div class="faq-body muted" data-gloss-scope>
               All CMIP7 model outputs are released under <strong>Creative Commons Attribution 4.0 (<span class="mono">CC-BY-4.0</span>)</strong>; cite the participating modeling groups, ESGF-NG dataset DOIs, and the CMIP7 overview paper (<a href="https://doi.org/10.5194/gmd-18-6671-2025" target="_blank" rel="noopener noreferrer">Dunne et al., 2025</a>). <strong>CMIP7 Area Explorer</strong> is open-source (<a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>) developed at IAG/USP and archived on Zenodo (<a href="https://doi.org/10.5281/zenodo.24599748" target="_blank" rel="noopener noreferrer"><span class="mono">10.5281/zenodo.24599748</span></a>); click <a href="#cite" onclick="openCiteModal(event)">How to Cite</a> in the footer to copy APA or BibTeX references.
             </div>
           </details>
+        </div>
+      </section>
+
+      <div class="grid-2 grid-2-md">
+        <div class="card" data-gloss-scope>
+          <div class="section-heading">
+            <span class="step-num mono">01</span>
+            <h2 data-i18n="guide01Title">How CMIP7 Data Access Works</h2>
+          </div>
+          <ul class="guide-list muted" data-i18n-html="guide01Body">
+            <li><strong style="color:var(--fg);">Modern STAC catalog search:</strong> CMIP7 replaces legacy ESGF nodes with cloud-friendly STAC APIs (<span class="mono">discovery.east.esgf.io</span>, <span class="mono">api.stac.esgf.ceda.ac.uk</span>).</li>
+            <li><strong style="color:var(--fg);">Institutional / GitHub sign-in (No OpenID):</strong> Authenticate on MetaGrid (<span class="mono">metagrid.esgf-west.org</span>) using Institutional SSO or GitHub when required.</li>
+            <li><strong style="color:var(--fg);">Global files + local Python cropping:</strong> Official ESGF mirrors host full-globe <span class="mono">.nc</span> files under <strong>CC-BY-4.0</strong>. This tool builds an <span class="mono">intake-esgf</span> + <span class="mono">xarray</span> script that subsets your exact bounding box and saves a regional NetCDF4 file.</li>
+          </ul>
+        </div>
+        <div class="card" data-gloss-scope>
+          <div class="section-heading">
+            <span class="step-num mono">02</span>
+            <h2 data-i18n="guide02Title">CMIP7 Branded Variable Syntax</h2>
+          </div>
+          <p class="muted" style="margin-top:10px;" data-i18n-html="guide02Intro">Instead of CMIP6 table prefixes like <span class="mono">day.tasmax</span>, CMIP7 places the root physical variable first followed by structured branding suffixes:</p>
+          <div class="code-box mono small" style="padding:10px 12px;">tas_tmax-h2m-hxy-u</div>
+          <ul class="guide-list muted" data-i18n-html="guide02Body">
+            <li><span class="mono" style="color:var(--fg);">tas</span>: root variable (air temperature; <span class="mono">pr</span> = precipitation, <span class="mono">tos</span> = sea surface temp)</li>
+            <li><span class="mono" style="color:var(--fg);">tmax / tavg</span>: temporal statistic (daily maximum vs. time mean)</li>
+            <li><span class="mono" style="color:var(--fg);">h2m</span>: vertical coordinate (2m height; <span class="mono">u</span> = unlevelled/surface)</li>
+            <li><span class="mono" style="color:var(--fg);">u / sea / lnd</span>: horizontal area mask (unmasked everywhere, ocean-only, or land-only)</li>
+          </ul>
+        </div>
+        <div class="card" data-gloss-scope>
+          <div class="section-heading">
+            <span class="step-num mono">03</span>
+            <h2 data-i18n="guide03Title">Standardized Grids &amp; Experiments</h2>
+          </div>
+          <ul class="guide-list muted" data-i18n-html="guide03Body">
+            <li><strong style="color:var(--fg);">Grid labels (<span class="mono">grid_label</span>):</strong> Codes such as <span class="mono">g110</span> (atmosphere/land) or <span class="mono">g126</span> (ocean) identify MIP-DRS7 grid definitions. Leave set to <strong>Any</strong> unless comparing a single target grid.</li>
+            <li><strong style="color:var(--fg);">Core &amp; ScenarioMIP experiments:</strong> Includes <span class="mono">historical</span>, <span class="mono">esm-hist</span> (emissions-driven), <span class="mono">piControl</span>, <span class="mono">amip</span>, idealized CO₂ runs, and <span class="mono">scen7-vl</span> / <span class="mono">scen7-m</span> / <span class="mono">scen7-h</span> projections.</li>
+          </ul>
+        </div>
+        <div class="card" data-gloss-scope>
+          <div class="section-heading">
+            <span class="step-num mono">04</span>
+            <h2 data-i18n="guide04Title">Choosing a Download Workflow</h2>
+          </div>
+          <ul class="guide-list muted" data-i18n-html="guide04Body">
+            <li><strong style="color:var(--fg);">Regional subset only:</strong> Click <strong style="color:var(--fg);">Download .py</strong> (or <strong style="color:var(--fg);">Copy</strong>) under <strong style="color:var(--fg);">Python Area Crop ★</strong> in Step 03 and run it locally in Python to fetch and save a cropped <span class="mono">.nc</span> file.</li>
+            <li><strong style="color:var(--fg);">Direct full-globe NetCDF files:</strong> Use <strong style="color:var(--fg);">Download Global .nc ↗</strong> or <strong style="color:var(--fg);">wget (.sh)</strong>, then crop locally with <span class="mono">cdo sellonlatbox,...</span>.</li>
+            <li><strong style="color:var(--fg);">Advanced / HPC workflows:</strong> Open <strong style="color:var(--fg);">Other methods ▾</strong> in Step 03 for raw <span class="mono">STAC API (cURL)</span> queries, <span class="mono">ESGpull</span> CLI (<span class="mono">v0.10.0+</span>), or <strong>Globus</strong> via <a href="https://metagrid.esgf-west.org/" target="_blank" rel="noopener noreferrer">ESGF MetaGrid</a>.</li>
+          </ul>
+        </div>
+      </div>
+
+      <section class="card glossary-card">
+        <div class="map-toolbar glossary-toolbar">
+          <div>
+            <div class="section-heading">
+              <span class="heading-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                  <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+                </svg>
+              </span>
+              <h2><span data-i18n="glossaryTitle">Glossary</span> <span id="glossary-count-badge" class="glossary-count muted small">(30)</span></h2>
+            </div>
+            <p class="muted small section-desc" data-i18n="glossaryTip">Tip: Hover or tap any dotted acronym across the portal for an instant definition.</p>
+          </div>
+          <div class="btn-group glossary-controls">
+            <input id="glossary-search-input" class="glossary-search-input" type="search" oninput="onGlossarySearch()" placeholder="Search acronyms (e.g., STAC, CDO, ESM)..." data-i18n-placeholder="glossarySearchPlaceholder" aria-label="Search glossary" />
+            <button id="glossary-toggle-btn" class="sm" type="button" onclick="toggleGlossaryDrawer()" aria-expanded="false" data-i18n="glossaryBrowseAll">Browse all ▾</button>
+          </div>
+        </div>
+
+        <div id="glossary-drawer" class="table-wrap glossary-table-wrap hidden">
+          <table class="glossary-table">
+            <thead>
+              <tr>
+                <th data-i18n="thAcronym">Acronym</th>
+                <th data-i18n="thMeaning">Meaning</th>
+                <th data-i18n="thExplanation">Explanation</th>
+              </tr>
+            </thead>
+            <tbody id="glossary-tbody"></tbody>
+          </table>
+          <div id="glossary-empty-msg" class="glossary-empty muted small hidden" data-i18n="glossaryNoMatch">No glossary terms match your search.</div>
         </div>
       </section>
     </div>
@@ -810,7 +754,7 @@
         <h3 data-i18n="citeAppTitle">2. Citing CMIP7 Area Explorer (Optional)</h3>
         <p class="muted small" data-i18n="citeAppNote">If this portal or its generated scripts helped your workflow, you may acknowledge it using the Zenodo DOI below:</p>
         <div class="cite-box small">
-          Camargo, M. G. P. (2026). <em>CMIP7 Area Explorer &amp; ESGF-NG Web Portal</em> (Version 1.2.2) [Computer software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.24599748" target="_blank" rel="noopener noreferrer">https://doi.org/10.5281/zenodo.24599748</a>
+          Camargo, M. G. P. (2026). <em>CMIP7 Area Explorer &amp; ESGF-NG Web Portal</em> (Version 1.3.0) [Computer software]. Zenodo. <a href="https://doi.org/10.5281/zenodo.24599748" target="_blank" rel="noopener noreferrer">https://doi.org/10.5281/zenodo.24599748</a>
         </div>
         <div class="cite-actions">
           <button class="sm active" onclick="copyCitation('apa', this)" data-i18n="btnCopyApa">Copy APA</button>
@@ -821,8 +765,24 @@
     </div>
   </div>
 
+  <!-- Floating Inline Glossary / Control Help Popover -->
+  <div id="gloss-popover" class="gloss-popover" role="tooltip" aria-hidden="true">
+    <div class="gloss-popover-head">
+      <span id="gloss-pop-tag" class="mono"></span>
+      <span id="gloss-pop-kind" class="muted"></span>
+    </div>
+    <div id="gloss-pop-meaning" class="gloss-popover-meaning"></div>
+    <div id="gloss-pop-desc" class="gloss-popover-desc muted"></div>
+  </div>
+
+  <!-- Quick Start Applied Toast -->
+  <div id="qs-toast" class="qs-toast hidden" role="status" aria-live="polite">
+    <span class="qs-toast-dot" aria-hidden="true"></span>
+    <span id="qs-toast-text"></span>
+  </div>
+
   <script src="data/world-50m.js?v=2"></script>
-  <script src="src/i18n.js?v=7"></script>
-  <script src="src/app.js?v=12"></script>
+  <script src="src/i18n.js?v=8"></script>
+  <script src="src/app.js?v=13"></script>
 </body>
 </html>

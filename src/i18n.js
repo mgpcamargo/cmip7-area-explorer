@@ -317,7 +317,296 @@
       citeAppNote: "If this portal or its generated scripts helped your workflow, you may acknowledge it using the Zenodo DOI below:",
       btnCopyApa: "Copy APA",
       btnCopyBibtex: "Copy BibTeX",
-      btnZenodoDoi: "Zenodo DOI ↗"
+      btnZenodoDoi: "Zenodo DOI ↗",
+      navQuickStart: "Quick Start",
+      step02QuickStartLink: "Not sure what to pick? Open Quick Start →",
+      glossaryTip: "Tip: Hover or tap any dotted acronym or technical code across the portal for an instant explanation.",
+      glossarySearchPlaceholder: "Search acronyms (e.g., STAC, CDO, ESM)...",
+      glossaryBrowseAll: "Browse all ▾",
+      glossaryHideList: "Hide list ▴",
+      glossaryNoMatch: "No glossary terms match your search.",
+      popKindGlossary: "Glossary",
+      popKindControl: "Filter Guide",
+      popKindBranded: "CMIP7 Branded Variable",
+      popKindVariant: "CMIP Ensemble Member",
+      popKindTech: "Climate / Code Term",
+      qsTitle: "Not sure what to download?",
+      qsSubtitle: "Answer three quick questions to get a practical CMIP7 starting point, then apply it directly in Area Explorer while keeping your selected map box.",
+      qsQ1: "1. What question are you exploring?",
+      qsQ2: "2. Your background with climate data?",
+      qsQ3: "3. Target time window?",
+      qsTopicsTitle: "Explore by Topic",
+      qsTopicsDesc: "Pick a common climate topic to pre-fill the matching variable, scenario, and time window in Step 02.",
+      qsChecklistKicker: "Suggested Download Checklist",
+      qsBtnApply: "Apply to Explorer →",
+      qsBtnLoadTopic: "Load in Explorer →",
+      qsStep1Title: "1. Variable & Baseline",
+      qsStep2Title: "2. Target Period & Scenario",
+      qsStep3Title: "3. Ensemble Practice",
+      qsKeepInMind: "Keep in mind:",
+      qsVarLabel: "Variable:",
+      qsPairLabel: "Suggested pair:",
+      qsToastLoaded: "Loaded {title} ({varCode} · {exp}). Your map box was kept unchanged.",
+      qsRoles: {
+        planner: "Local Planning & Impact",
+        student: "Student / Coursework",
+        researcher: "Climate Research"
+      },
+      qsTimes: {
+        hist: "Historical Baseline (1985–2014)",
+        near: "Near-Term (2030–2050)",
+        late: "Late-Century (2070–2100)"
+      },
+      qsGoals: {
+        heat: {
+          chip: "Heatwaves & Heat",
+          title: "Urban Heatwaves & Cooling",
+          level: "Planning & Impact",
+          varKey: "tasmax",
+          varCode: "tas_tmax-h2m-hxy-u",
+          varSummary: "Daily maximum 2m air temperature.",
+          realmTag: "atmos (u)",
+          defaultExp: "scen7-m",
+          pairText: "historical + scen7-m / scen7-h",
+          desc: "Daily maximum 2m air temperature to evaluate extreme heat days relative to a historical baseline.",
+          keepInMind: {
+            planner: "Global models (~100 km grid cells) smooth out street-level urban heat islands. Compare changes (anomalies) against a 1985–2014 baseline across 3–5 models, and use local downscaling for site-level design.",
+            student: "Download both historical (1985–2014) and a future scenario from the same model so you can compute temperature anomalies cleanly.",
+            researcher: "Verify daily frequency coverage across multiple source_ids in Step 02, and pair tas_tmax with tas_tmin to evaluate diurnal temperature range shifts."
+          }
+        },
+        flood: {
+          chip: "Extreme Rain",
+          title: "Extreme Rain & Flood Screening",
+          level: "Planning & Impact",
+          varKey: "pr",
+          varCode: "pr_tavg-u-hxy-u",
+          varSummary: "Surface precipitation flux (monthly or daily).",
+          realmTag: "atmos (u)",
+          defaultExp: "scen7-h",
+          pairText: "historical + scen7-m / scen7-h",
+          desc: "Precipitation flux to inspect shifts in wet seasons and heavy-rainfall risk over a region.",
+          keepInMind: {
+            planner: "Global models parameterize thunderstorms and often underestimate localized flash floods. Treat raw CMIP7 output as a regional trend indicator rather than local drainage-pipe sizing.",
+            student: "CMIP precipitation is stored in kg m-2 s-1; multiply by 86,400 in xarray to convert directly to mm/day.",
+            researcher: "Compare ensemble median vs. upper-tail percentiles (such as Rx1day or Rx5day) across models with distinct convection schemes."
+          }
+        },
+        drought: {
+          chip: "Agriculture & Drought",
+          title: "Agriculture & Soil Drought",
+          level: "Student / Applied",
+          varKey: "mrso",
+          varCode: "mrso_tavg-u-hxy-lnd",
+          varSummary: "Total column soil moisture (land-masked).",
+          realmTag: "land (lnd)",
+          defaultExp: "scen7-m",
+          pairText: "historical + scen7-m",
+          desc: "Land-masked soil moisture content paired with rainfall and temperature to explore agricultural drying stress.",
+          keepInMind: {
+            planner: "Land-surface models define soil column depth differently, so focus on relative percentage changes vs. baseline rather than absolute kg m-2 values.",
+            student: "Notice the -lnd suffix: Step 01 will alert you if your box only covers ocean cells where land variables are empty (NaN).",
+            researcher: "Pair mrso with pr and tas_tavg to separate precipitation deficits from warming-driven evaporative demand."
+          }
+        },
+        coast: {
+          chip: "Coasts & Oceans",
+          title: "Coastal & Marine Heatwaves",
+          level: "Planning & Impact",
+          varKey: "tos",
+          varCode: "tos_tavg-u-hxy-sea",
+          varSummary: "Sea surface temperature (ocean-masked).",
+          realmTag: "ocean (sea)",
+          defaultExp: "scen7-m",
+          pairText: "historical + scen7-m / scen7-h",
+          desc: "Ocean-masked sea surface temperature for coastal ecosystems, coral/fisheries risk, and regional marine warming.",
+          keepInMind: {
+            planner: "If you also download sea surface height (zos) for coastal flooding, note it covers ocean dynamics and thermal expansion; local flood planning also needs ice-sheet, tide, and land-motion data.",
+            student: "Ocean models often use 2D curvilinear grids instead of 1D lat/lon. The exported Step 03 Python script handles this automatically via ds.isel.",
+            researcher: "Pair tos with zos_tavg-u-hxy-sea and check coastal grid_label masking along narrow shelf seas."
+          }
+        },
+        polar: {
+          chip: "Polar & Sea Ice",
+          title: "Polar & Sea-Ice Decline",
+          level: "Student / Applied",
+          varKey: "siconc",
+          varCode: "siconc_tavg-u-hxy-u",
+          varSummary: "Sea-ice area percentage (polar latitudes).",
+          realmTag: "seaIce (u)",
+          defaultExp: "scen7-h",
+          pairText: "historical + scen7-vl / scen7-h",
+          desc: "Sea-ice concentration (%) to examine Arctic or Antarctic seasonal retreat under low vs. high emissions pathways.",
+          keepInMind: {
+            planner: "Use a high-latitude ocean box (|lat| >= 58°, such as the Arctic preset in Step 01); mid-latitude boxes contain zero sea ice.",
+            student: "Sea-ice outputs sit on ocean grids (often 2D curvilinear) and are cropped automatically by the Step 03 Python script.",
+            researcher: "Compare September minimum vs. March maximum monthly means across scen7-vl and scen7-h to evaluate ice-free Arctic timing."
+          }
+        },
+        carbon: {
+          chip: "Carbon Cycle",
+          title: "Carbon Cycle & Ocean CO2 Flux",
+          level: "Climate Research",
+          varKey: "fgco2",
+          varCode: "fgco2_tavg-u-hxy-sea",
+          varSummary: "Surface downward CO2 mass flux into the ocean.",
+          realmTag: "ocnBgchem (sea)",
+          defaultExp: "esm-hist",
+          pairText: "esm-hist + scen7-h",
+          desc: "Emissions-driven Earth System Model runs capturing interactive ocean carbon uptake and climate-carbon feedbacks.",
+          keepInMind: {
+            planner: "Emissions-driven experiments (esm-hist) are designed for carbon-budget and Earth-system studies rather than standard local climate impact screening.",
+            student: "Make sure your Step 01 map box includes ocean area; fgco2 is ocean-masked (-sea) and empty over purely inland regions.",
+            researcher: "Contrast esm-hist against concentration-driven historical runs to isolate interactive carbon-cycle feedback spread."
+          }
+        }
+      },
+      qsBaselineNote: "Download historical (1985–2014) first as your reference baseline so you can measure future changes cleanly.",
+      qsTopics: {
+        heat: {
+          title: "Extreme Heat & Hot Days",
+          desc: "Peak daytime warmth and heat-stress frequency across a region.",
+          window: "2070–2100",
+          tip: "Compare anomalies vs. 1985–2014; ~100 km cells smooth street-level heat islands."
+        },
+        flood: {
+          title: "Heavy Rainfall & Wet Seasons",
+          desc: "Shifts in seasonal rain totals and intense downpour risk.",
+          window: "2070–2100",
+          tip: "Regional signal only; convective storms are smoothed at global resolution."
+        },
+        drought: {
+          title: "Soil Moisture & Dry Spells",
+          desc: "Root-zone water balance over agricultural and river basins.",
+          window: "2030–2060",
+          tip: "Evaluate relative % change rather than absolute soil-depth values."
+        },
+        coast: {
+          title: "Ocean Warming & Marine Heat",
+          desc: "Coastal sea-surface warming for fisheries, reefs, and shelf seas.",
+          window: "2070–2100",
+          tip: "2D curvilinear ocean grids are cropped automatically via ds.isel in Step 03."
+        },
+        polar: {
+          title: "Arctic & Antarctic Sea Ice",
+          desc: "Seasonal ice-cover retreat under low vs. high pathways.",
+          window: "2050–2100",
+          tip: "Requires a high-latitude ocean box (|lat| >= 58°)."
+        },
+        carbon: {
+          title: "Ocean Carbon Uptake (ESM)",
+          desc: "Interactive air-sea CO2 exchange in emissions-driven runs.",
+          window: "1985–2014",
+          tip: "Ocean-masked (-sea); make sure your map box includes open water."
+        }
+      },
+      qsBaselineOnlyNote: "Use 1985–2014 (or 1980–2020) in historical to benchmark model behavior against local observations.",
+      qsFutureLine: "Query {pair} over {window} for your selected region.",
+      qsEnsembleByRole: {
+        planner: "Check at least 3–5 distinct models in the Step 02 Download Cart to capture inter-model spread rather than relying on one simulation.",
+        student: "Start with 1 model to verify your Python workflow, then add 2–3 more models to compute an ensemble mean.",
+        researcher: "Keep grid_label set to Any in Step 02, inspect available source_ids and variants, and regrid to a common grid during analysis."
+      },
+      controlHelp: {
+        helpRealm: ["Realm / Domain", "Filters variables by Earth-system component: atmosphere (atmos), land surface (land), ocean (ocean), sea ice (seaIce), or ocean biogeochemistry (ocnBgchem)."],
+        helpExperiment: ["CMIP7 Experiment", "Choose historical for past baselines (1850–2021), esm-hist for emissions-driven carbon runs, or scen7-vl / scen7-m / scen7-h for very-low, medium, and high future emissions scenarios."],
+        helpGrid: ["CMIP7 Grid Label", "MIP-DRS7 code identifying horizontal grid definitions (e.g., g110 for atmosphere/land, g126 for ocean). Leave on Any unless comparing models on one identical grid."],
+        helpBranded: ["CMIP7 Branded Variable", "Self-describing CMIP7 code formatted as root_stat-level-grid-mask (for example, tas_tmax-h2m-hxy-u = daily max 2m air temp everywhere). Hover any code in the table to decode it."],
+        helpAreaStatus: ["Area Status Diagnostic", "Checks whether your Step 01 map box overlaps land, ocean, or polar zones so you know ahead of time if a masked variable (-sea or -lnd) will contain valid data."]
+      },
+      techTerms: {
+        historical: ["CMIP7 Historical Baseline (1850–2021)", "Simulates past climate forced by observed greenhouse gases, aerosols, solar, and volcanic records. Essential reference period for calculating future climate changes."],
+        "esm-hist": ["Emissions-Driven Historical Run", "Historical Earth System Model run driven by CO2 emissions (interactive carbon cycle) rather than prescribed CO2 concentrations."],
+        "scen7-vl": ["CMIP7 Very-Low Emissions Scenario", "ScenarioMIP pathway representing rapid decarbonization and strong mitigation keeping warming near Paris Agreement targets."],
+        "scen7-m": ["CMIP7 Medium Emissions Scenario", "ScenarioMIP middle-of-the-road future socioeconomic and emissions pathway, commonly used as a central planning benchmark."],
+        "scen7-h": ["CMIP7 High Emissions Scenario", "ScenarioMIP high-emissions pathway useful for stress-testing upper-range climate risk and high-warming impacts."],
+        piControl: ["Pre-Industrial Control Simulation", "Long simulation with fixed pre-industrial (1850) forcing used to measure natural internal climate variability and model drift."],
+        amip: ["AMIP Atmosphere-Only Run", "Atmosphere-only model experiment driven by observed historical sea surface temperatures and sea ice rather than a coupled ocean."],
+        "1pctCO2": ["1% Per Year CO2 Increase", "Idealized experiment where atmospheric CO2 increases by 1% compounded annually to diagnose transient climate response."],
+        "abrupt-4xCO2": ["Abrupt 4× CO2 Experiment", "Idealized step-change experiment quadrupling atmospheric CO2 instantaneously to measure equilibrium climate sensitivity."],
+        grid_label: ["CMIP7 Grid Identifier", "Metadata code specifying the horizontal grid type/resolution under MIP-DRS7 (for example g110 or g126). Keep on Any unless you need one exact grid."],
+        g110: ["Standard Atmosphere / Land Grid", "Common MIP-DRS7 horizontal grid label used for CMIP7 atmosphere and land variables."],
+        g126: ["Standard Ocean / Sea-Ice Grid", "Common MIP-DRS7 horizontal grid label used for CMIP7 ocean and sea-ice variables."],
+        g108: ["Atmosphere Vector / Wind Grid", "MIP-DRS7 grid label typically used for staggered atmospheric wind components (such as uas)."],
+        g124: ["Ocean Vector Grid", "MIP-DRS7 grid label used for staggered ocean current or velocity grid points."],
+        g216: ["Alternative CMIP7 Grid", "Specialized MIP-DRS7 horizontal grid definition published by specific modeling centers."],
+        source_id: ["Climate Model Identifier", "Official CMIP7 name of the participating climate model (for example UKESM1-3-LL, CanESM6-0-MR, or CNRM-ESM2-1e)."],
+        variant_label: ["Ensemble Member Label (RIPF)", "Identifies a single simulation run using r (realization), i (initialization), p (physics), and f (forcing), such as r1i1p1f1."],
+        _glb_: ["Global Spatial Domain Tag", "Filename marker showing that official ESGF mirrors store full-globe files before local regional cropping."],
+        "intake-esgf": ["Python ESGF Catalog Client", "Official Python package that searches live ESGF-NG STAC catalogs and opens matched CMIP7 datasets directly into xarray."],
+        intake_esgf: ["Python ESGF Catalog Client", "Official Python module imported in Step 03 to search ESGF-NG and open CMIP7 datasets directly into xarray."],
+        xarray: ["Labeled N-D Array Library (Python)", "Standard Python library for working with multidimensional climate datasets (time, lat, lon) stored in NetCDF4 or Zarr."],
+        "ds.isel": ["Index-Based Subsetting (xarray)", "Selects array slices by integer grid index (i, j) instead of coordinate labels. Used automatically for 2D curvilinear ocean and sea-ice grids."],
+        "ds.sel": ["Coordinate-Based Subsetting (xarray)", "Selects data directly by latitude, longitude, and date range values on standard 1D rectilinear grids."],
+        assign_coords: ["Longitude Coordinate Normalization", "Reassigns longitude coordinates from 0°..360°E into -180°..180°E so regions crossing the Prime Meridian slice seamlessly."],
+        to_netcdf: ["Save Local NetCDF4 File", "Writes the cropped regional xarray dataset to a standalone .nc file on your disk."],
+        to_dataset_dict: ["Load Matched Catalog Datasets", "Downloads/streams the selected catalog rows into a Python dictionary of xarray Dataset objects."],
+        "cdo sellonlatbox": ["CDO Regional Bounding-Box Crop", "Climate Data Operators command that cuts a global .nc file down to lonMin,lonMax,latMin,latMax in one terminal command."],
+        sellonlatbox: ["CDO Bounding-Box Operator", "CDO operator syntax sellonlatbox,lonMin,lonMax,latMin,latMax used to crop global NetCDF files locally."],
+        esgpull: ["ESGF Command-Line Downloader", "Official CLI utility (v0.10.0+) for managing bulk multi-model CMIP downloads on Linux workstations and HPC clusters."],
+        wget: ["Terminal HTTP File Downloader", "Standard command-line tool used in download_cmip7.sh (-c flag resumes interrupted large downloads)."],
+        "360_day": ["360-Day Model Calendar", "Some climate models (e.g., UKESM) use 12 equal 30-day months per year; Step 03 clamps dates like Dec 31 to Dec 30 automatically."],
+        noleap: ["365-Day (No Leap Year) Calendar", "Model calendar omitting Feb 29; Step 03 clamps leap-day end dates safely before time slicing."],
+        NaN: ["Missing / Masked Grid Cell", "Not a Number: appears when a land-only variable is sampled over ocean, or an ocean-only variable is sampled over land."],
+        ".nc": ["NetCDF Climate Data File", "Standard binary scientific file format storing gridded climate variables along with units, coordinates, and metadata."],
+        Globus: ["High-Speed Scientific File Transfer", "Managed bulk transfer service available via ESGF MetaGrid for moving multi-terabyte ensembles to HPC centers."],
+        MetaGrid: ["ESGF MetaGrid Web Portal", "Official ESGF-NG search and Globus transfer web portal supporting Institutional SSO and GitHub sign-in."],
+        atmos: ["Atmosphere Realm", "Atmospheric variables (temperature, precipitation, pressure, wind, radiation) defined across both land and ocean."],
+        ocean: ["Ocean Realm", "Marine variables (sea surface temperature, sea level height, salinity) masked to ocean grid cells only (-sea)."],
+        land: ["Land Surface Realm", "Terrestrial variables (soil moisture, leaf area index) masked to continental land cells only (-lnd)."],
+        seaIce: ["Sea Ice Realm", "Polar cryosphere variables (such as sea-ice area fraction) relevant primarily at high latitudes (|lat| >= 58°)."],
+        ocnBgchem: ["Ocean Biogeochemistry Realm", "Marine carbon and biogeochemical fluxes (such as ocean CO2 uptake) masked to ocean cells (-sea)."],
+        mon: ["Monthly Mean Frequency", "One time step per calendar month (smaller files, ideal for seasonal and long-term trends)."],
+        day: ["Daily Frequency", "One time step per day (larger files, needed for heatwaves, heavy rainfall, and extreme-event indices)."],
+        tas_tmax: ["Daily Maximum 2m Temperature (Root+Stat)", "CMIP7 branded prefix for daily maximum near-surface air temperature (full code: tas_tmax-h2m-hxy-u)."],
+        tas_tmin: ["Daily Minimum 2m Temperature (Root+Stat)", "CMIP7 branded prefix for daily minimum near-surface air temperature (full code: tas_tmin-h2m-hxy-u)."],
+        tas_tavg: ["Mean 2m Air Temperature (Root+Stat)", "CMIP7 branded prefix for time-mean near-surface air temperature (full code: tas_tavg-h2m-hxy-u)."],
+        mrso: ["Total Soil Moisture Content (Var ID)", "Land-masked (-lnd) total column soil moisture variable (full code: mrso_tavg-u-hxy-lnd)."],
+        zos: ["Sea Surface Height Above Geoid (Var ID)", "Ocean-masked (-sea) dynamic sea level height variable (full code: zos_tavg-u-hxy-sea)."],
+        tos: ["Sea Surface Temperature (Var ID)", "Ocean-masked (-sea) sea surface temperature variable (full code: tos_tavg-u-hxy-sea)."],
+        siconc: ["Sea-Ice Area Percentage (Var ID)", "Polar sea-ice concentration variable in % (full code: siconc_tavg-u-hxy-u)."],
+        fgco2: ["Ocean Surface CO2 Flux (Var ID)", "Ocean-masked (-sea) downward mass flux of CO2 into the ocean (full code: fgco2_tavg-u-hxy-sea)."]
+      },
+      decoder: {
+        roots: {
+          tas: "Air temperature",
+          pr: "Precipitation",
+          psl: "Sea-level pressure",
+          uas: "Eastward wind",
+          rsds: "Surface solar radiation",
+          tos: "Sea surface temperature",
+          zos: "Sea surface height",
+          sos: "Sea surface salinity",
+          mrso: "Soil moisture",
+          lai: "Leaf area index",
+          siconc: "Sea-ice concentration",
+          fgco2: "Ocean CO2 flux"
+        },
+        stats: {
+          tavg: "Mean",
+          tmax: "Daily max",
+          tmin: "Daily min",
+          tsum: "Sum",
+          tpt: "Instantaneous"
+        },
+        levels: {
+          h2m: "2m height",
+          h10m: "10m height",
+          u: "Surface"
+        },
+        grids: {
+          hxy: "2D grid"
+        },
+        masks: {
+          u: "Everywhere",
+          sea: "Ocean only",
+          lnd: "Land only"
+        },
+        brandedTitle: "{root} · {stat}",
+        brandedFmt: "{level} · {grid} · {mask}",
+        variantTitle: "Ensemble member {code}",
+        variantFmt: "Run #{r} · Init #{i} · Physics #{p} · Forcing #{f}"
+      }
     },
 
     pt: {
@@ -619,7 +908,296 @@
       citeAppNote: "Se este portal ou seus scripts ajudaram no seu fluxo de trabalho, você pode citá-lo usando o DOI do Zenodo abaixo:",
       btnCopyApa: "Copiar APA",
       btnCopyBibtex: "Copiar BibTeX",
-      btnZenodoDoi: "DOI no Zenodo ↗"
+      btnZenodoDoi: "DOI no Zenodo ↗",
+      navQuickStart: "Início Rápido",
+      step02QuickStartLink: "Não sabe o que escolher? Abrir Início Rápido →",
+      glossaryTip: "Dica: Passe o mouse ou toque em qualquer sigla ou código sublinhado no portal para ver a explicação na hora.",
+      glossarySearchPlaceholder: "Buscar siglas (ex.: STAC, CDO, ESM)...",
+      glossaryBrowseAll: "Ver todos ▾",
+      glossaryHideList: "Ocultar lista ▴",
+      glossaryNoMatch: "Nenhum termo do glossário corresponde à busca.",
+      popKindGlossary: "Glossário",
+      popKindControl: "Ajuda do Filtro",
+      popKindBranded: "Variável Padronizada CMIP7",
+      popKindVariant: "Membro do Conjunto CMIP",
+      popKindTech: "Termo Técnico / Código",
+      qsTitle: "Não sabe o que baixar?",
+      qsSubtitle: "Responda três perguntas rápidas para receber um ponto de partida prático no CMIP7 e aplique direto no Explorador de Área mantendo seu recorte no mapa.",
+      qsQ1: "1. Qual pergunta você quer responder?",
+      qsQ2: "2. Qual sua experiência com dados climáticos?",
+      qsQ3: "3. Período de interesse?",
+      qsTopicsTitle: "Explorar por Tema",
+      qsTopicsDesc: "Escolha um tema climático comum para preencher automaticamente variável, experimento e período no Passo 02.",
+      qsChecklistKicker: "Roteiro Sugerido de Download",
+      qsBtnApply: "Aplicar no Explorador →",
+      qsBtnLoadTopic: "Carregar no Explorador →",
+      qsStep1Title: "1. Variável e Referência",
+      qsStep2Title: "2. Período e Cenário",
+      qsStep3Title: "3. Uso de Conjunto (Ensemble)",
+      qsKeepInMind: "Vale lembrar:",
+      qsVarLabel: "Variável:",
+      qsPairLabel: "Par sugerido:",
+      qsToastLoaded: "Carregado: {title} ({varCode} · {exp}). Sua área no mapa foi mantida.",
+      qsRoles: {
+        planner: "Planejamento e Impacto",
+        student: "Estudante / Disciplina",
+        researcher: "Pesquisa Climática"
+      },
+      qsTimes: {
+        hist: "Referência Histórica (1985–2014)",
+        near: "Médio Prazo (2030–2050)",
+        late: "Fim do Século (2070–2100)"
+      },
+      qsGoals: {
+        heat: {
+          chip: "Ondas de Calor",
+          title: "Ondas de Calor e Resfriamento Urbano",
+          level: "Planejamento e Impacto",
+          varKey: "tasmax",
+          varCode: "tas_tmax-h2m-hxy-u",
+          varSummary: "Temperatura máxima diária do ar a 2 m.",
+          realmTag: "atmos (u)",
+          defaultExp: "scen7-m",
+          pairText: "historical + scen7-m / scen7-h",
+          desc: "Temperatura máxima diária a 2 m para avaliar dias de calor extremo em relação ao período histórico.",
+          keepInMind: {
+            planner: "Modelos globais (~100 km por célula) suavizam ilhas de calor em escala de bairro. Compare anomalias em relação a 1985–2014 usando 3 a 5 modelos e considere downscaling local para obras.",
+            student: "Baixe o experimento historical (1985–2014) e o cenário futuro do mesmo modelo para calcular anomalias de temperatura corretamente.",
+            researcher: "Confira a disponibilidade diária entre diferentes source_ids no Passo 02 e combine tas_tmax com tas_tmin para analisar a amplitude térmica diurna."
+          }
+        },
+        flood: {
+          chip: "Chuvas Extremas",
+          title: "Chuvas Extremas e Triagem de Cheias",
+          level: "Planejamento e Impacto",
+          varKey: "pr",
+          varCode: "pr_tavg-u-hxy-u",
+          varSummary: "Fluxo de precipitação em superfície (mensal ou diário).",
+          realmTag: "atmos (u)",
+          defaultExp: "scen7-h",
+          pairText: "historical + scen7-m / scen7-h",
+          desc: "Fluxo de precipitação para examinar mudanças em estações chuvosas e risco de eventos intensos na região.",
+          keepInMind: {
+            planner: "Modelos globais parametrizam tempestades convectivas e subestimam enxurradas localizadas. Trate os dados brutos como sinal regional, não como curva de drenagem urbana.",
+            student: "No CMIP a precipitação vem em kg m-2 s-1; multiplique por 86.400 no xarray para converter direto para mm/dia.",
+            researcher: "Compare a mediana do conjunto com extremos superiores (como Rx1day ou Rx5day) entre modelos com diferentes esquemas de convecção."
+          }
+        },
+        drought: {
+          chip: "Agricultura e Seca",
+          title: "Agricultura e Seca no Solo",
+          level: "Estudante / Aplicado",
+          varKey: "mrso",
+          varCode: "mrso_tavg-u-hxy-lnd",
+          varSummary: "Conteúdo total de umidade do solo (máscara terrestre).",
+          realmTag: "land (lnd)",
+          defaultExp: "scen7-m",
+          pairText: "historical + scen7-m",
+          desc: "Umidade do solo com máscara terrestre, combinada com chuva e temperatura para avaliar estresse hídrico.",
+          keepInMind: {
+            planner: "Cada modelo de superfície define a profundidade do solo de forma diferente; avalie variações percentuais relativas ao histórico em vez de valores absolutos em kg m-2.",
+            student: "Repare no sufixo -lnd: o Passo 01 avisa se sua caixa cobrir apenas oceano, onde variáveis terrestres ficam vazias (NaN).",
+            researcher: "Combine mrso com pr e tas_tavg para separar déficit de precipitação de aumento na demanda evaporativa."
+          }
+        },
+        coast: {
+          chip: "Costas e Oceanos",
+          title: "Aquecimento Costeiro e Ondas de Calor Marinhas",
+          level: "Planejamento e Impacto",
+          varKey: "tos",
+          varCode: "tos_tavg-u-hxy-sea",
+          varSummary: "Temperatura da superfície do mar (máscara oceânica).",
+          realmTag: "ocean (sea)",
+          defaultExp: "scen7-m",
+          pairText: "historical + scen7-m / scen7-h",
+          desc: "Temperatura da superfície do mar para ecossistemas costeiros, pesca e aquecimento oceânico regional.",
+          keepInMind: {
+            planner: "Ao usar altura do nível do mar (zos) para áreas costeiras, note que ela reflete dinâmica oceânica e expansão térmica; planejamento local também exige dados de geleiras, marés e subsidência.",
+            student: "Modelos oceânicos costumam usar grades 2D curvilíneas em vez de lat/lon 1D. O script Python do Passo 03 já recorta isso automaticamente com ds.isel.",
+            researcher: "Combine tos com zos_tavg-u-hxy-sea e verifique o mascaramento costeiro do grid_label em plataformas estreitas."
+          }
+        },
+        polar: {
+          chip: "Regiões Polares e Gelo",
+          title: "Regiões Polares e Retração do Gelo Marinho",
+          level: "Estudante / Aplicado",
+          varKey: "siconc",
+          varCode: "siconc_tavg-u-hxy-u",
+          varSummary: "Percentual de área de gelo marinho (altas latitudes).",
+          realmTag: "seaIce (u)",
+          defaultExp: "scen7-h",
+          pairText: "historical + scen7-vl / scen7-h",
+          desc: "Concentração de gelo marinho (%) para avaliar o recuo sazonal no Ártico ou Antártica sob cenários baixos e altos.",
+          keepInMind: {
+            planner: "Selecione uma região oceânica de alta latitude (|lat| >= 58°, como o atalho Ártico no Passo 01); caixas em médias latitudes não possuem gelo marinho.",
+            student: "Dados de gelo marinho usam grades oceânicas (frequentemente 2D curvilíneas), tratadas automaticamente pelo script Python do Passo 03.",
+            researcher: "Compare médias mensais de mínimo em setembro e máximo em março entre scen7-vl e scen7-h."
+          }
+        },
+        carbon: {
+          chip: "Ciclo do Carbono",
+          title: "Ciclo do Carbono e Fluxo de CO2 Oceânico",
+          level: "Pesquisa Climática",
+          varKey: "fgco2",
+          varCode: "fgco2_tavg-u-hxy-sea",
+          varSummary: "Fluxo descendente de massa de CO2 para o oceano.",
+          realmTag: "ocnBgchem (sea)",
+          defaultExp: "esm-hist",
+          pairText: "esm-hist + scen7-h",
+          desc: "Simulações guiadas por emissões em Modelos do Sistema Terrestre (ESM) com retroalimentação interativa de carbono.",
+          keepInMind: {
+            planner: "Experimentos guiados por emissões (esm-hist) são voltados a balanço de carbono e pesquisa do sistema terrestre, não a triagem climática municipal padrão.",
+            student: "Garanta que sua caixa no Passo 01 inclua oceano; fgco2 tem máscara oceânica (-sea) e retorna NaN sobre continentes internos.",
+            researcher: "Contraste esm-hist com historical (guiado por concentrações) para isolar a dispersão das retroalimentações do ciclo do carbono."
+          }
+        }
+      },
+      qsBaselineNote: "Baixe primeiro o experimento historical (1985–2014) como linha de base para medir mudanças futuras com consistência.",
+      qsTopics: {
+        heat: {
+          title: "Calor Extremo e Dias Quentes",
+          desc: "Picos diurnos de temperatura e frequência de estresse térmico.",
+          window: "2070–2100",
+          tip: "Compare anomalias frente a 1985–2014; células de ~100 km suavizam ilhas de calor."
+        },
+        flood: {
+          title: "Chuva Intensa e Estação Chuvosa",
+          desc: "Mudanças em acumulados sazonais e risco de temporais fortes.",
+          window: "2070–2100",
+          tip: "Sinal regional apenas; tempestades convectivas são suavizadas na grade global."
+        },
+        drought: {
+          title: "Umidade do Solo e Estiagens",
+          desc: "Balanço hídrico superficial em bacias agrícolas e hidrográficas.",
+          window: "2030–2060",
+          tip: "Avalie variação percentual relativa em vez de valores absolutos do solo."
+        },
+        coast: {
+          title: "Aquecimento Oceânico Costeiro",
+          desc: "Temperatura superficial do mar para pesca, corais e plataformas.",
+          window: "2070–2100",
+          tip: "Grades oceânicas 2D curvilíneas são recortadas via ds.isel no Passo 03."
+        },
+        polar: {
+          title: "Gelo Marinho Ártico e Antártico",
+          desc: "Recuo sazonal da cobertura de gelo em trajetórias baixas e altas.",
+          window: "2050–2100",
+          tip: "Requer uma área oceânica em alta latitude (|lat| >= 58°)."
+        },
+        carbon: {
+          title: "Absorção Oceânica de Carbono (ESM)",
+          desc: "Trocas ar-mar de CO2 em simulações guiadas por emissões.",
+          window: "1985–2014",
+          tip: "Máscara oceânica (-sea); garanta que sua caixa cubra mar aberto."
+        }
+      },
+      qsBaselineOnlyNote: "Use 1985–2014 (ou 1980–2020) em historical para comparar o comportamento dos modelos com observações locais.",
+      qsFutureLine: "Consulte {pair} no intervalo {window} para sua região selecionada.",
+      qsEnsembleByRole: {
+        planner: "Marque pelo menos 3 a 5 modelos distintos no Carrinho do Passo 02 para capturar a incerteza entre modelos em vez de depender de uma única simulação.",
+        student: "Comece com 1 modelo para validar seu fluxo em Python e depois adicione 2 ou 3 modelos para calcular a média do conjunto.",
+        researcher: "Mantenha grid_label em Qualquer no Passo 02, inspecione os source_ids e variantes disponíveis e regradeie para uma grade comum na análise."
+      },
+      controlHelp: {
+        helpRealm: ["Domínio Climático (Realm)", "Filtra variáveis por componente físico: atmosfera (atmos), superfície terrestre (land), oceano (ocean), gelo marinho (seaIce) ou biogeoquímica oceânica (ocnBgchem)."],
+        helpExperiment: ["Experimento CMIP7", "Escolha historical para referência passada (1850–2021), esm-hist para ciclo de carbono guiado por emissões, ou scen7-vl / scen7-m / scen7-h para cenários futuros muito baixo, médio e alto."],
+        helpGrid: ["Rótulo de Grade CMIP7", "Código MIP-DRS7 que identifica a grade horizontal (ex.: g110 para atmosfera/terra, g126 para oceano). Deixe em Qualquer salvo se precisar de uma única grade."],
+        helpBranded: ["Variável Padronizada CMIP7", "Código autodescritivo no formato raiz_estat-nivel-grade-mascara (ex.: tas_tmax-h2m-hxy-u = temp. máxima diária a 2 m global). Passe o mouse sobre qualquer código da tabela para decodificar."],
+        helpAreaStatus: ["Diagnóstico de Status na Área", "Verifica se sua caixa do Passo 01 cruza terra, oceano ou regiões polares para avisar antes do download se uma variável mascarada (-sea ou -lnd) terá dados válidos."]
+      },
+      techTerms: {
+        historical: ["Referência Histórica CMIP7 (1850–2021)", "Simula o clima passado forçado por gases de efeito estufa, aerossóis, atividade solar e vulcões observados. Base essencial para calcular anomalias futuras."],
+        "esm-hist": ["Simulação Histórica Guiada por Emissões", "Rodada histórica de Modelo do Sistema Terrestre guiada por emissões de CO2 (ciclo de carbono interativo) em vez de concentrações prescritas."],
+        "scen7-vl": ["Cenário CMIP7 de Emissões Muito Baixas", "Trajetória do ScenarioMIP com descarbonização rápida e forte mitigação, alinhada a metas ambiciosas de clima."],
+        "scen7-m": ["Cenário CMIP7 de Emissões Médias", "Trajetória intermediária do ScenarioMIP, amplamente usada como referência central de planejamento."],
+        "scen7-h": ["Cenário CMIP7 de Emissões Altas", "Trajetória de altas emissões do ScenarioMIP, útil para testes de estresse e impactos de aquecimento elevado."],
+        piControl: ["Simulação de Controle Pré-Industrial", "Rodada longa com forçantes fixas de 1850 usada para avaliar variabilidade interna natural e deriva do modelo."],
+        amip: ["Simulação Atmosférica AMIP", "Experimento apenas atmosférico forçado por temperatura da superfície do mar e gelo marinho observados."],
+        "1pctCO2": ["Aumento de 1% ao Ano de CO2", "Experimento idealizado com crescimento composto de 1%/ano de CO2 atmosférico para diagnosticar resposta climática transiente."],
+        "abrupt-4xCO2": ["Aumento Abrupto de 4× CO2", "Experimento idealizado que quadruplica instantaneamente o CO2 atmosférico para estimar sensibilidade climática de equilíbrio."],
+        grid_label: ["Identificador de Grade CMIP7", "Código MIP-DRS7 que especifica o tipo/resolução horizontal da grade (como g110 ou g126). Mantenha em Qualquer salvo comparação estrita."],
+        g110: ["Grade Padrão de Atmosfera / Terra", "Rótulo horizontal MIP-DRS7 mais comum para variáveis atmosféricas e terrestres no CMIP7."],
+        g126: ["Grade Padrão de Oceano / Gelo Marinho", "Rótulo horizontal MIP-DRS7 padrão para variáveis oceânicas e de gelo marinho no CMIP7."],
+        g108: ["Grade Vetorial Atmosférica", "Rótulo MIP-DRS7 usado em componentes de vento atmosférico (como uas)."],
+        g124: ["Grade Vetorial Oceânica", "Rótulo MIP-DRS7 usado para pontos de corrente ou velocidade oceânica."],
+        g216: ["Grade CMIP7 Alternativa", "Definição horizontal MIP-DRS7 publicada por centros de modelagem específicos."],
+        source_id: ["Identificador do Modelo Climático", "Nome oficial CMIP7 do modelo participante (por exemplo UKESM1-3-LL, CanESM6-0-MR ou CNRM-ESM2-1e)."],
+        variant_label: ["Rótulo do Membro do Ensemble (RIPF)", "Identifica uma rodada específica via r (realização), i (inicialização), p (física) e f (forçante), como r1i1p1f1."],
+        _glb_: ["Marcador de Domínio Global", "Trecho no nome do arquivo indicando que os servidores ESGF hospedam arquivos do globo inteiro antes do recorte local."],
+        "intake-esgf": ["Cliente Python de Catálogo ESGF", "Biblioteca Python oficial que consulta catálogos STAC da ESGF-NG e abre dados CMIP7 diretamente no xarray."],
+        intake_esgf: ["Módulo Python do Catálogo ESGF", "Módulo importado no Passo 03 para consultar a ESGF-NG e carregar dados CMIP7 no xarray."],
+        xarray: ["Biblioteca Python de Matrizes N-D", "Biblioteca padrão em Python para manipular dados climáticos multidimensionais (tempo, lat, lon) em NetCDF4 ou Zarr."],
+        "ds.isel": ["Recorte por Índices (xarray)", "Seleciona fatias por índices inteiros da grade (i, j) em vez de coordenadas. Usado automaticamente em grades oceânicas 2D curvilíneas."],
+        "ds.sel": ["Recorte por Coordenadas (xarray)", "Seleciona dados diretamente por valores de latitude, longitude e datas em grades retilíneas 1D."],
+        assign_coords: ["Normalização de Longitudes", "Converte longitudes de 0°..360°E para -180°..180°E para que áreas cruzando o Meridiano de Greenwich sejam recortadas sem falhas."],
+        to_netcdf: ["Salvar Arquivo NetCDF4 Local", "Grava o conjunto regional recortado do xarray em um arquivo .nc pronto no seu disco."],
+        to_dataset_dict: ["Abrir Datasets Selecionados", "Baixa ou carrega as entradas selecionadas do catálogo em um dicionário Python de Datasets xarray."],
+        "cdo sellonlatbox": ["Recorte Regional via CDO", "Comando do Climate Data Operators que recorta um arquivo .nc global para lonMin,lonMax,latMin,latMax direto no terminal."],
+        sellonlatbox: ["Operador de Recorte do CDO", "Sintaxe sellonlatbox,lonMin,lonMax,latMin,latMax usada para recortar arquivos NetCDF globais localmente."],
+        esgpull: ["Baixador CLI Oficial da ESGF", "Utilitário de terminal (v0.10.0+) para baixar grandes conjuntos multimodelos em estações Linux e clusters HPC."],
+        wget: ["Utilitário de Download HTTP", "Ferramenta de linha de comando usada no download_cmip7.sh (a opção -c retoma downloads grandes interrompidos)."],
+        "360_day": ["Calendário de 360 Dias", "Alguns modelos (ex.: UKESM) usam 12 meses fixos de 30 dias; o Passo 03 ajusta datas como 31/12 para 30/12 automaticamente."],
+        noleap: ["Calendário de 365 Dias (Sem Bissextos)", "Calendário de modelo sem 29 de fevereiro; o Passo 03 ajusta datas finais com segurança antes do recorte temporal."],
+        NaN: ["Célula Vazia / Mascarada", "Not a Number: aparece quando uma variável apenas terrestre é lida sobre oceano, ou uma oceânica sobre continente."],
+        ".nc": ["Arquivo Climático NetCDF", "Formato científico binário padrão que armazena variáveis climáticas em grade com unidades, coordenadas e metadados."],
+        Globus: ["Transferência Científica de Alta Velocidade", "Serviço de transferência em massa disponível no ESGF MetaGrid para mover terabytes até clusters HPC."],
+        MetaGrid: ["Portal Web ESGF MetaGrid", "Portal oficial da ESGF-NG para busca e transferências Globus com autenticação via SSO institucional ou GitHub."],
+        atmos: ["Domínio Atmosfera", "Variáveis atmosféricas (temperatura, chuva, pressão, vento, radiação) disponíveis sobre terra e oceano."],
+        ocean: ["Domínio Oceano", "Variáveis marinhas (TSM, nível do mar, salinidade) válidas apenas em células oceânicas (-sea)."],
+        land: ["Domínio Superfície Terrestre", "Variáveis continentais (umidade do solo, índice de área foliar) válidas apenas sobre terra (-lnd)."],
+        seaIce: ["Domínio Gelo Marinho", "Variáveis criosféricas polares (como fração de gelo marinho) relevantes principalmente em altas latitudes (|lat| >= 58°)."],
+        ocnBgchem: ["Domínio Biogeoquímica Oceânica", "Fluxos marinhos de carbono e biogeoquímica (como absorção oceânica de CO2) válidos em células oceânicas (-sea)."],
+        mon: ["Frequência Mensal", "Um passo de tempo por mês (arquivos menores, ideal para ciclos sazonais e tendências de longo prazo)."],
+        day: ["Frequência Diária", "Um passo de tempo por dia (arquivos maiores, necessário para ondas de calor, chuvas intensas e índices de extremos)."],
+        tas_tmax: ["Temp. Máxima Diária a 2 m (Raiz+Estat.)", "Prefixo CMIP7 para temperatura máxima diária do ar a 2 m (código completo: tas_tmax-h2m-hxy-u)."],
+        tas_tmin: ["Temp. Mínima Diária a 2 m (Raiz+Estat.)", "Prefixo CMIP7 para temperatura mínima diária do ar a 2 m (código completo: tas_tmin-h2m-hxy-u)."],
+        tas_tavg: ["Temp. Média do Ar a 2 m (Raiz+Estat.)", "Prefixo CMIP7 para média temporal da temperatura do ar a 2 m (código completo: tas_tavg-h2m-hxy-u)."],
+        mrso: ["Umidade Total do Solo (ID da Variável)", "Variável terrestre (-lnd) de conteúdo total de umidade do solo (código completo: mrso_tavg-u-hxy-lnd)."],
+        zos: ["Altura do Nível do Mar (ID da Variável)", "Variável oceânica (-sea) de altura dinâmica da superfície do mar acima do geoide (zos_tavg-u-hxy-sea)."],
+        tos: ["Temperatura da Superfície do Mar (ID)", "Variável oceânica (-sea) de temperatura da superfície do mar (código completo: tos_tavg-u-hxy-sea)."],
+        siconc: ["Percentual de Gelo Marinho (ID)", "Concentração de gelo marinho em % para altas latitudes (código completo: siconc_tavg-u-hxy-u)."],
+        fgco2: ["Fluxo Oceânico de CO2 (ID da Variável)", "Fluxo descendente de massa de CO2 para o oceano com máscara -sea (fgco2_tavg-u-hxy-sea)."]
+      },
+      decoder: {
+        roots: {
+          tas: "Temperatura do ar",
+          pr: "Precipitação",
+          psl: "Pressão ao nível do mar",
+          uas: "Vento zonal",
+          rsds: "Radiação solar em superfície",
+          tos: "Temperatura da superfície do mar",
+          zos: "Altura do nível do mar",
+          sos: "Salinidade superficial do mar",
+          mrso: "Umidade do solo",
+          lai: "Índice de área foliar",
+          siconc: "Concentração de gelo marinho",
+          fgco2: "Fluxo oceânico de CO2"
+        },
+        stats: {
+          tavg: "Média",
+          tmax: "Máx. diária",
+          tmin: "Mín. diária",
+          tsum: "Soma",
+          tpt: "Instantâneo"
+        },
+        levels: {
+          h2m: "2 m de altura",
+          h10m: "10 m de altura",
+          u: "Superfície"
+        },
+        grids: {
+          hxy: "Grade 2D"
+        },
+        masks: {
+          u: "Global",
+          sea: "Somente oceano",
+          lnd: "Somente terra"
+        },
+        brandedTitle: "{root} · {stat}",
+        brandedFmt: "{level} · {grid} · {mask}",
+        variantTitle: "Membro do ensemble {code}",
+        variantFmt: "Rodada #{r} · Inic. #{i} · Física #{p} · Forçante #{f}"
+      }
     },
 
     es: {
@@ -921,7 +1499,296 @@
       citeAppNote: "Si este portal o sus scripts facilitaron tu flujo de trabajo, puedes reconocerlo usando el DOI de Zenodo a continuación:",
       btnCopyApa: "Copiar APA",
       btnCopyBibtex: "Copiar BibTeX",
-      btnZenodoDoi: "DOI en Zenodo ↗"
+      btnZenodoDoi: "DOI en Zenodo ↗",
+      navQuickStart: "Inicio Rápido",
+      step02QuickStartLink: "¿No sabes qué elegir? Abrir Inicio Rápido →",
+      glossaryTip: "Consejo: Pasa el cursor o toca cualquier sigla o código subrayado en el portal para ver su explicación al instante.",
+      glossarySearchPlaceholder: "Buscar siglas (ej.: STAC, CDO, ESM)...",
+      glossaryBrowseAll: "Ver todos ▾",
+      glossaryHideList: "Ocultar lista ▴",
+      glossaryNoMatch: "Ningún término del glosario coincide con tu búsqueda.",
+      popKindGlossary: "Glosario",
+      popKindControl: "Ayuda del Filtro",
+      popKindBranded: "Variable Estandarizada CMIP7",
+      popKindVariant: "Miembro del Ensamble CMIP",
+      popKindTech: "Término Técnico / Código",
+      qsTitle: "¿No sabes qué descargar?",
+      qsSubtitle: "Responde tres preguntas rápidas para obtener un punto de partida práctico en CMIP7 y aplícalo directamente en Explorador de Áreas conservando tu selección en el mapa.",
+      qsQ1: "1. ¿Qué pregunta estás explorando?",
+      qsQ2: "2. ¿Cuál es tu experiencia con datos climáticos?",
+      qsQ3: "3. ¿Ventana temporal de interés?",
+      qsTopicsTitle: "Explorar por Tema",
+      qsTopicsDesc: "Elige un tema climático común para precargar la variable, el escenario y el período correspondientes en el Paso 02.",
+      qsChecklistKicker: "Lista Sugerida de Descarga",
+      qsBtnApply: "Aplicar en Explorador →",
+      qsBtnLoadTopic: "Cargar en Explorador →",
+      qsStep1Title: "1. Variable y Línea Base",
+      qsStep2Title: "2. Período y Escenario",
+      qsStep3Title: "3. Práctica de Ensamble",
+      qsKeepInMind: "Ten en cuenta:",
+      qsVarLabel: "Variable:",
+      qsPairLabel: "Par sugerido:",
+      qsToastLoaded: "Cargado: {title} ({varCode} · {exp}). Tu caja en el mapa se mantuvo intacta.",
+      qsRoles: {
+        planner: "Planificación e Impacto",
+        student: "Estudiante / Curso",
+        researcher: "Investigación Climática"
+      },
+      qsTimes: {
+        hist: "Línea Base Histórica (1985–2014)",
+        near: "Mediano Plazo (2030–2050)",
+        late: "Fin de Siglo (2070–2100)"
+      },
+      qsGoals: {
+        heat: {
+          chip: "Olas de Calor",
+          title: "Olas de Calor y Enfriamiento Urbano",
+          level: "Planificación e Impacto",
+          varKey: "tasmax",
+          varCode: "tas_tmax-h2m-hxy-u",
+          varSummary: "Temperatura máxima diaria del aire a 2 m.",
+          realmTag: "atmos (u)",
+          defaultExp: "scen7-m",
+          pairText: "historical + scen7-m / scen7-h",
+          desc: "Temperatura máxima diaria a 2 m para evaluar días de calor extremo respecto a una línea base histórica.",
+          keepInMind: {
+            planner: "Los modelos globales (~100 km por celda) suavizan islas de calor a escala de barrio. Compara anomalías respecto a 1985–2014 con 3 a 5 modelos y usa reducción de escala local para diseño puntual.",
+            student: "Descarga tanto historical (1985–2014) como un escenario futuro del mismo modelo para calcular anomalías de temperatura con precisión.",
+            researcher: "Verifica la disponibilidad diaria entre distintos source_ids en el Paso 02 y combina tas_tmax con tas_tmin para estudiar cambios en la amplitud térmica diurna."
+          }
+        },
+        flood: {
+          chip: "Lluvias Extremas",
+          title: "Lluvias Extremas y Evaluación de Crecidas",
+          level: "Planificación e Impacto",
+          varKey: "pr",
+          varCode: "pr_tavg-u-hxy-u",
+          varSummary: "Flujo de precipitación en superficie (mensual o diario).",
+          realmTag: "atmos (u)",
+          defaultExp: "scen7-h",
+          pairText: "historical + scen7-m / scen7-h",
+          desc: "Flujo de precipitación para inspeccionar cambios en estaciones lluviosas y riesgo de lluvias intensas.",
+          keepInMind: {
+            planner: "Los modelos globales parametrizan tormentas convectivas y suelen subestimar inundaciones repentinas locales. Usa los datos crudos como señal regional, no para dimensionar drenajes urbanos.",
+            student: "En CMIP la precipitación viene en kg m-2 s-1; multiplica por 86.400 en xarray para convertirla directamente a mm/día.",
+            researcher: "Compara la mediana del ensamble con percentiles extremos superiores (como Rx1day o Rx5day) entre modelos con distintos esquemas convectivos."
+          }
+        },
+        drought: {
+          chip: "Agricultura y Sequía",
+          title: "Agricultura y Sequía del Suelo",
+          level: "Estudiante / Aplicado",
+          varKey: "mrso",
+          varCode: "mrso_tavg-u-hxy-lnd",
+          varSummary: "Contenido total de humedad del suelo (máscara terrestre).",
+          realmTag: "land (lnd)",
+          defaultExp: "scen7-m",
+          pairText: "historical + scen7-m",
+          desc: "Humedad del suelo con máscara terrestre junto con lluvia y temperatura para evaluar estrés hídrico agrícola.",
+          keepInMind: {
+            planner: "Los modelos de superficie definen la profundidad del suelo de forma distinta; analiza cambios porcentuales relativos a la línea base en lugar de valores absolutos en kg m-2.",
+            student: "Observa el sufijo -lnd: el Paso 01 te avisará si tu caja cubre solo océano, donde las variables terrestres aparecen vacías (NaN).",
+            researcher: "Combina mrso con pr y tas_tavg para separar el déficit de precipitación del aumento de la demanda evaporativa."
+          }
+        },
+        coast: {
+          chip: "Costas y Océanos",
+          title: "Calentamiento Costero y Olas de Calor Marinas",
+          level: "Planificación e Impacto",
+          varKey: "tos",
+          varCode: "tos_tavg-u-hxy-sea",
+          varSummary: "Temperatura superficial del mar (máscara oceánica).",
+          realmTag: "ocean (sea)",
+          defaultExp: "scen7-m",
+          pairText: "historical + scen7-m / scen7-h",
+          desc: "Temperatura superficial del mar para ecosistemas costeros, pesca y calentamiento marino regional.",
+          keepInMind: {
+            planner: "Si además descargas altura del nivel del mar (zos) para riesgo costero, considera que cubre dinámica oceánica y expansión térmica; la planificación local también requiere datos de glaciares, mareas y subsidencia.",
+            student: "Los modelos oceánicos suelen usar grillas 2D curvilíneas en lugar de lat/lon 1D. El script Python del Paso 03 las recorta automáticamente mediante ds.isel.",
+            researcher: "Combina tos con zos_tavg-u-hxy-sea y revisa la máscara costera del grid_label en plataformas estrechas."
+          }
+        },
+        polar: {
+          chip: "Polos y Hielo Marino",
+          title: "Regiones Polares y Retroceso del Hielo Marino",
+          level: "Estudiante / Aplicado",
+          varKey: "siconc",
+          varCode: "siconc_tavg-u-hxy-u",
+          varSummary: "Porcentaje de área de hielo marino (altas latitudes).",
+          realmTag: "seaIce (u)",
+          defaultExp: "scen7-h",
+          pairText: "historical + scen7-vl / scen7-h",
+          desc: "Concentración de hielo marino (%) para estudiar el retroceso estacional ártico o antártico en escenarios bajos y altos.",
+          keepInMind: {
+            planner: "Usa una caja oceánica de alta latitud (|lat| >= 58°, como la región Ártico en el Paso 01); las latitudes medias no contienen hielo marino.",
+            student: "Los archivos de hielo marino usan grillas oceánicas (a menudo 2D curvilíneas), recortadas automáticamente por el script Python del Paso 03.",
+            researcher: "Compara promedios mensuales mínimos de septiembre y máximos de marzo entre scen7-vl y scen7-h."
+          }
+        },
+        carbon: {
+          chip: "Ciclo del Carbono",
+          title: "Ciclo del Carbono y Flujo Oceánico de CO2",
+          level: "Investigación Climática",
+          varKey: "fgco2",
+          varCode: "fgco2_tavg-u-hxy-sea",
+          varSummary: "Flujo descendente de masa de CO2 hacia el océano.",
+          realmTag: "ocnBgchem (sea)",
+          defaultExp: "esm-hist",
+          pairText: "esm-hist + scen7-h",
+          desc: "Simulaciones guiadas por emisiones en Modelos del Sistema Terrestre (ESM) con retroalimentación interactiva de carbono.",
+          keepInMind: {
+            planner: "Los experimentos guiados por emisiones (esm-hist) están diseñados para balances de carbono y estudios del sistema terrestre más que para evaluación municipal estándar.",
+            student: "Asegúrate de que tu caja en el Paso 01 incluya océano; fgco2 tiene máscara oceánica (-sea) y devuelve NaN sobre tierra firme.",
+            researcher: "Contrasta esm-hist frente a historical (guiado por concentraciones) para aislar la dispersión de las retroalimentaciones del ciclo del carbono."
+          }
+        }
+      },
+      qsBaselineNote: "Descarga primero historical (1985–2014) como referencia base para calcular cambios futuros de forma consistente.",
+      qsTopics: {
+        heat: {
+          title: "Calor Extremo y Días Cálidos",
+          desc: "Picos diurnos de temperatura y frecuencia de estrés térmico.",
+          window: "2070–2100",
+          tip: "Compara anomalías frente a 1985–2014; celdas de ~100 km suavizan islas de calor."
+        },
+        flood: {
+          title: "Lluvia Intensa y Estación Húmeda",
+          desc: "Cambios en acumulados estacionales y riesgo de tormentas fuertes.",
+          window: "2070–2100",
+          tip: "Señal regional solamente; tormentas convectivas se suavizan a escala global."
+        },
+        drought: {
+          title: "Humedad del Suelo y Sequías",
+          desc: "Balance hídrico superficial en cuencas agrícolas y fluviales.",
+          window: "2030–2060",
+          tip: "Analiza cambios porcentuales relativos en lugar de valores absolutos del suelo."
+        },
+        coast: {
+          title: "Calentamiento Oceánico Costero",
+          desc: "Temperatura superficial del mar para pesca, arrecifes y costas.",
+          window: "2070–2100",
+          tip: "Las grillas oceánicas 2D curvilíneas se recortan con ds.isel en el Paso 03."
+        },
+        polar: {
+          title: "Hielo Marino Ártico y Antártico",
+          desc: "Retroceso estacional del hielo en trayectorias bajas y altas.",
+          window: "2050–2100",
+          tip: "Requiere una caja oceánica de alta latitud (|lat| >= 58°)."
+        },
+        carbon: {
+          title: "Absorción Oceánica de Carbono (ESM)",
+          desc: "Intercambio aire-mar de CO2 en corridas guiadas por emisiones.",
+          window: "1985–2014",
+          tip: "Máscara oceánica (-sea); asegúrate de incluir océano abierto en tu caja."
+        }
+      },
+      qsBaselineOnlyNote: "Usa 1985–2014 (o 1980–2020) en historical para contrastar el comportamiento del modelo con observaciones locales.",
+      qsFutureLine: "Consulta {pair} en la ventana {window} para tu región seleccionada.",
+      qsEnsembleByRole: {
+        planner: "Selecciona al menos 3 a 5 modelos distintos en el Carrito del Paso 02 para capturar la incertidumbre entre modelos en lugar de depender de una sola simulación.",
+        student: "Empieza con 1 modelo para probar tu flujo en Python y luego agrega 2 o 3 modelos más para calcular un promedio del ensamble.",
+        researcher: "Mantén grid_label en Cualquier en el Paso 02, inspecciona los source_ids y variantes disponibles y regrilla a una malla común en el análisis."
+      },
+      controlHelp: {
+        helpRealm: ["Dominio Climático (Realm)", "Filtra variables por componente físico: atmósfera (atmos), superficie terrestre (land), océano (ocean), hielo marino (seaIce) o biogeoquímica oceánica (ocnBgchem)."],
+        helpExperiment: ["Experimento CMIP7", "Elige historical para referencia pasada (1850–2021), esm-hist para ciclo de carbono guiado por emisiones, o scen7-vl / scen7-m / scen7-h para escenarios futuros muy bajo, medio y alto."],
+        helpGrid: ["Etiqueta de Grilla CMIP7", "Código MIP-DRS7 que identifica la grilla horizontal (ej.: g110 para atmósfera/tierra, g126 para océano). Déjalo en Cualquier salvo que compares una única grilla."],
+        helpBranded: ["Variable Estandarizada CMIP7", "Código autodescriptivo con formato raiz_estad-nivel-grilla-mascara (ej.: tas_tmax-h2m-hxy-u = temp. máxima diaria a 2 m global). Pasa el cursor sobre cualquier código de la tabla para decodificarlo."],
+        helpAreaStatus: ["Diagnóstico de Estado en el Área", "Comprueba si tu caja del Paso 01 cubre tierra, océano o zonas polares para avisar antes de descargar si una variable con máscara (-sea o -lnd) tendrá datos válidos."]
+      },
+      techTerms: {
+        historical: ["Referencia Histórica CMIP7 (1850–2021)", "Simula el clima pasado forzado por gases de efecto invernadero, aerosoles, radiación solar y volcanes observados. Base clave para calcular anomalías futuras."],
+        "esm-hist": ["Simulación Histórica Guiada por Emisiones", "Corrida histórica de Modelo del Sistema Terrestre impulsada por emisiones de CO2 (ciclo del carbono interactivo) en lugar de concentraciones prescritas."],
+        "scen7-vl": ["Escenario CMIP7 de Emisiones Muy Bajas", "Trayectoria de ScenarioMIP con descarbonización rápida y fuerte mitigación alineada con metas climáticas ambiciosas."],
+        "scen7-m": ["Escenario CMIP7 de Emisiones Medias", "Trayectoria intermedia de ScenarioMIP, ampliamente utilizada como referencia central de planificación."],
+        "scen7-h": ["Escenario CMIP7 de Emisiones Altas", "Trayectoria de emisiones altas de ScenarioMIP, útil para pruebas de estrés e impactos de fuerte calentamiento."],
+        piControl: ["Simulación de Control Preindustrial", "Corrida larga con forzamientos fijos de 1850 para evaluar la variabilidad interna natural y la deriva del modelo."],
+        amip: ["Simulación Atmosférica AMIP", "Experimento solo atmosférico forzado por temperatura superficial del mar y hielo marino observados."],
+        "1pctCO2": ["Aumento de 1% Anual de CO2", "Experimento idealizado con incremento compuesto del 1%/año de CO2 atmosférico para diagnosticar la respuesta climática transitoria."],
+        "abrupt-4xCO2": ["Aumento Abrupto de 4× CO2", "Experimento idealizado que cuadruplica instantáneamente el CO2 atmosférico para estimar la sensibilidad climática de equilibrio."],
+        grid_label: ["Identificador de Grilla CMIP7", "Código MIP-DRS7 que especifica el tipo/resolución horizontal de la grilla (como g110 o g126). Mantén en Cualquier salvo comparación estricta."],
+        g110: ["Grilla Estándar de Atmósfera / Tierra", "Etiqueta horizontal MIP-DRS7 más común para variables atmosféricas y terrestres en CMIP7."],
+        g126: ["Grilla Estándar de Océano / Hielo Marino", "Etiqueta horizontal MIP-DRS7 estándar para variables oceánicas y de hielo marino en CMIP7."],
+        g108: ["Grilla Vectorial Atmosférica", "Etiqueta MIP-DRS7 empleada en componentes vectoriales de viento atmosférico (como uas)."],
+        g124: ["Grilla Vectorial Oceánica", "Etiqueta MIP-DRS7 utilizada en puntos de corriente o velocidad oceánica."],
+        g216: ["Grilla CMIP7 Alternativa", "Definición horizontal MIP-DRS7 publicada por centros de modelado específicos."],
+        source_id: ["Identificador del Modelo Climático", "Nombre oficial CMIP7 del modelo participante (por ejemplo UKESM1-3-LL, CanESM6-0-MR o CNRM-ESM2-1e)."],
+        variant_label: ["Etiqueta del Miembro del Ensamble (RIPF)", "Identifica una corrida específica mediante r (realización), i (inicialización), p (física) y f (forzamiento), como r1i1p1f1."],
+        _glb_: ["Etiqueta de Dominio Global", "Marcador en el nombre de archivo que indica que los espejos ESGF alojan archivos del globo completo antes del recorte local."],
+        "intake-esgf": ["Cliente Python de Catálogo ESGF", "Paquete oficial de Python que consulta catálogos STAC de ESGF-NG y abre conjuntos CMIP7 directamente en xarray."],
+        intake_esgf: ["Módulo Python de Catálogo ESGF", "Módulo importado en el Paso 03 para consultar ESGF-NG y cargar datos CMIP7 en xarray."],
+        xarray: ["Librería Python de Arreglos N-D", "Librería estándar en Python para trabajar con datos climáticos multidimensionales (tiempo, lat, lon) en NetCDF4 o Zarr."],
+        "ds.isel": ["Recorte por Índices (xarray)", "Selecciona porciones mediante índices enteros de la grilla (i, j) en lugar de coordenadas. Se usa automáticamente en grillas oceánicas 2D curvilíneas."],
+        "ds.sel": ["Recorte por Coordenadas (xarray)", "Selecciona datos directamente por valores de latitud, longitud y fechas en grillas rectilíneas 1D."],
+        assign_coords: ["Normalización de Longitudes", "Convierte longitudes de 0°..360°E a -180°..180°E para recortar sin cortes regiones que cruzan el Meridiano de Greenwich."],
+        to_netcdf: ["Guardar Archivo NetCDF4 Local", "Escribe el subconjunto regional recortado de xarray en un archivo .nc independiente en tu disco."],
+        to_dataset_dict: ["Cargar Datasets Seleccionados", "Descarga o abre las entradas seleccionadas del catálogo en un diccionario Python de Datasets xarray."],
+        "cdo sellonlatbox": ["Recorte Regional con CDO", "Comando de Climate Data Operators que recorta un archivo .nc global a lonMin,lonMax,latMin,latMax desde la terminal."],
+        sellonlatbox: ["Operador de Recorte de CDO", "Sintaxis sellonlatbox,lonMin,lonMax,latMin,latMax utilizada para recortar archivos NetCDF globales localmente."],
+        esgpull: ["Descargador CLI Oficial de ESGF", "Utilidad de terminal (v0.10.0+) para gestionar descargas masivas multimodelo en estaciones Linux y clústeres HPC."],
+        wget: ["Descargador HTTP de Terminal", "Herramienta de línea de comandos usada en download_cmip7.sh (la bandera -c reanuda descargas grandes interrumpidas)."],
+        "360_day": ["Calendario de 360 Días", "Algunos modelos (ej.: UKESM) usan 12 meses fijos de 30 días; el Paso 03 ajusta fechas como 31/12 a 30/12 automáticamente."],
+        noleap: ["Calendario de 365 Días (Sin Bisiestos)", "Calendario de modelo sin 29 de febrero; el Paso 03 ajusta fechas límite de forma segura antes del recorte temporal."],
+        NaN: ["Celda Vacía / Enmascarada", "Not a Number: aparece cuando una variable solo terrestre se consulta sobre océano, o una oceánica sobre tierra firme."],
+        ".nc": ["Archivo Climático NetCDF", "Formato científico binario estándar que guarda variables climáticas en grilla junto con unidades, coordenadas y metadados."],
+        Globus: ["Transferencia Científica de Alta Velocidad", "Servicio de transferencia masiva disponible en ESGF MetaGrid para mover terabytes hacia centros HPC."],
+        MetaGrid: ["Portal Web ESGF MetaGrid", "Portal oficial de ESGF-NG para búsqueda y transferencias Globus con inicio de sesión institucional SSO o GitHub."],
+        atmos: ["Dominio Atmósfera", "Variables atmosféricas (temperatura, lluvia, presión, viento, radiación) definidas sobre tierra y océano."],
+        ocean: ["Dominio Océano", "Variables marinas (TSM, altura del mar, salinidad) válidas únicamente en celdas oceánicas (-sea)."],
+        land: ["Dominio Superficie Terrestre", "Variables continentales (humedad del suelo, índice de área foliar) válidas solo sobre tierra (-lnd)."],
+        seaIce: ["Dominio Hielo Marino", "Variables criosféricas polares (como fracción de hielo marino) relevantes principalmente en altas latitudes (|lat| >= 58°)."],
+        ocnBgchem: ["Dominio Biogeoquímica Oceánica", "Flujos marinos de carbono y biogeoquímica (como absorción oceánica de CO2) válidos en celdas oceánicas (-sea)."],
+        mon: ["Frecuencia Mensual", "Un paso temporal por mes (archivos más livianos, ideales para ciclos estacionales y tendencias de largo plazo)."],
+        day: ["Frecuencia Diaria", "Un paso temporal por día (archivos más grandes, necesarios para olas de calor, lluvias intensas e índices extremos)."],
+        tas_tmax: ["Temp. Máxima Diaria a 2 m (Raíz+Estad.)", "Prefijo CMIP7 para temperatura máxima diaria del aire a 2 m (código completo: tas_tmax-h2m-hxy-u)."],
+        tas_tmin: ["Temp. Mínima Diaria a 2 m (Raíz+Estad.)", "Prefijo CMIP7 para temperatura mínima diaria del aire a 2 m (código completo: tas_tmin-h2m-hxy-u)."],
+        tas_tavg: ["Temp. Media del Aire a 2 m (Raíz+Estad.)", "Prefijo CMIP7 para promedio temporal de temperatura del aire a 2 m (código completo: tas_tavg-h2m-hxy-u)."],
+        mrso: ["Humedad Total del Suelo (ID de Variable)", "Variable terrestre (-lnd) de contenido total de humedad del suelo (código completo: mrso_tavg-u-hxy-lnd)."],
+        zos: ["Altura del Nivel del Mar (ID de Variable)", "Variable oceánica (-sea) de altura dinámica de la superficie del mar sobre el geoide (zos_tavg-u-hxy-sea)."],
+        tos: ["Temperatura Superficial del Mar (ID)", "Variable oceánica (-sea) de temperatura superficial del mar (código completo: tos_tavg-u-hxy-sea)."],
+        siconc: ["Porcentaje de Hielo Marino (ID)", "Concentración de hielo marino en % para altas latitudes (código completo: siconc_tavg-u-hxy-u)."],
+        fgco2: ["Flujo Oceánico de CO2 (ID de Variable)", "Flujo descendente de masa de CO2 hacia el océano con máscara -sea (fgco2_tavg-u-hxy-sea)."]
+      },
+      decoder: {
+        roots: {
+          tas: "Temperatura del aire",
+          pr: "Precipitación",
+          psl: "Presión al nivel del mar",
+          uas: "Viento zonal",
+          rsds: "Radiación solar en superficie",
+          tos: "Temperatura superficial del mar",
+          zos: "Altura del nivel del mar",
+          sos: "Salinidad superficial del mar",
+          mrso: "Humedad del suelo",
+          lai: "Índice de área foliar",
+          siconc: "Concentración de hielo marino",
+          fgco2: "Flujo oceánico de CO2"
+        },
+        stats: {
+          tavg: "Promedio",
+          tmax: "Máx. diaria",
+          tmin: "Mín. diaria",
+          tsum: "Suma",
+          tpt: "Instantáneo"
+        },
+        levels: {
+          h2m: "2 m de altura",
+          h10m: "10 m de altura",
+          u: "Superficie"
+        },
+        grids: {
+          hxy: "Grilla 2D"
+        },
+        masks: {
+          u: "Global",
+          sea: "Solo océano",
+          lnd: "Solo tierra"
+        },
+        brandedTitle: "{root} · {stat}",
+        brandedFmt: "{level} · {grid} · {mask}",
+        variantTitle: "Miembro del ensamble {code}",
+        variantFmt: "Corrida #{r} · Inic. #{i} · Física #{p} · Forzamiento #{f}"
+      }
     }
   };
 
@@ -1020,7 +1887,7 @@
       faqList.innerHTML = dict.faqs.map(([num, q, a], idx) => `
         <details class="faq-item"${openStates[idx] ? " open" : ""}>
           <summary><span class="faq-num mono">${num}</span> ${q}</summary>
-          <div class="faq-body muted">${a}</div>
+          <div class="faq-body muted" data-gloss-scope>${a}</div>
         </details>
       `).join("");
     }
@@ -1056,6 +1923,7 @@
     getLang: () => currentLang,
     setLanguage,
     t,
+    getDict: () => TRANSLATIONS[currentLang] || TRANSLATIONS.en,
     translateRegionName,
     translateVarDesc,
     applyDomTranslations

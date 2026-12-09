@@ -69,6 +69,10 @@
     showGrid: true,
     layersMenuOpen: false,
     codeMenuOpen: false,
+    glossaryOpen: false,
+    qsGoal: "heat",
+    qsRole: "planner",
+    qsTime: "late",
     toolMode: "draw",
     zoom: 1,
     panX: 0,
@@ -109,11 +113,13 @@
     if (typeof location === "undefined") return "explorer";
     const rawHash = (location.hash || "").replace(/^#/, "").trim().toLowerCase();
     if (rawHash === "guides" || rawHash === "faq" || rawHash === "guidelines") return "guides";
+    if (rawHash === "quickstart" || rawHash === "quick-start" || rawHash === "start") return "quickstart";
     if (rawHash === "explorer") return "explorer";
     const hashTab = new URLSearchParams(rawHash).get("tab");
     const queryTab = new URLSearchParams(location.search || "").get("tab");
     const tab = (hashTab || queryTab || "").toLowerCase();
     if (tab === "guides" || tab === "faq" || tab === "guidelines") return "guides";
+    if (tab === "quickstart" || tab === "quick-start" || tab === "start") return "quickstart";
     return "explorer";
   }
 
@@ -1367,13 +1373,16 @@
     tbody.innerHTML = filtered.map(v => {
       const elig = isVarEligible(v);
       const isSelected = state.selectedVar.rowKey === v.rowKey;
+      const freqHtml = v.freq.split(", ").map(f =>
+        `<span class="table-gloss-term" tabindex="0" data-gloss-term="${f}">${f}</span>`
+      ).join(", ");
       return `
         <tr onclick="selectVariable('${v.rowKey}')" class="${isSelected ? "selected" : ""}">
           <td class="mono"><strong>${v.id}</strong></td>
-          <td class="mono">${v.branded}</td>
+          <td class="mono"><span class="table-gloss-term" tabindex="0" data-gloss-term="${v.branded}">${v.branded}</span></td>
           <td>${trVarDesc(v)}</td>
-          <td class="muted">${v.domain} (${v.mask})</td>
-          <td class="muted">${v.freq}</td>
+          <td class="muted"><span class="table-gloss-term" tabindex="0" data-gloss-term="${v.domain}">${v.domain}</span> (${v.mask})</td>
+          <td class="muted">${freqHtml}</td>
           <td class="mono muted">${v.cmip6}</td>
           <td class="${elig.ok ? "ok-text" : "warn-text"}">${elig.ok ? "✓ " : "⚠ "}${elig.msg}</td>
         </tr>
@@ -1532,7 +1541,7 @@ esgpull download
 # 3. Filter experiment_id=${exp}, variable_branded_name=${v.branded} -> Globus or wget`;
     }
 
-    document.getElementById("code-output").textContent = code;
+    renderAnnotatedCode(code);
   }
 
   // --- Live ESGF-NG Dataset Browser & Download Cart ---
@@ -1663,15 +1672,20 @@ esgpull download
       const checked = !!state.cart[id];
       const expanded = !!state.expandedIds[id];
       const assets = Object.entries(item.assets || {});
+      const expId = p["cmip7:experiment_id"] || "";
+      const varLabel = p["cmip7:variant_label"] || "";
+      const brandedName = p["cmip7:variable_branded_name"] || "";
+      const freqVal = p["cmip7:frequency"] || "";
+      const gridVal = p["cmip7:grid_label"] || "";
       let html = `
         <tr onmouseenter="previewItemFootprint(${origIdx})" onmouseleave="previewItemFootprint(-1)" onclick="toggleFilesRow(${origIdx})">
           <td onclick="event.stopPropagation()">
             <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleDatasetCart(${origIdx}, this.checked)" />
           </td>
           <td><strong>${p["cmip7:source_id"] || "—"}</strong><div class="muted small">${p["cmip7:institution_id"] || ""}</div></td>
-          <td class="mono">${p["cmip7:experiment_id"] || "—"}<div class="muted small">${p["cmip7:variant_label"] || ""}</div></td>
-          <td class="mono">${p["cmip7:variable_branded_name"] || "—"}</td>
-          <td class="mono">${p["cmip7:frequency"] || "—"} · ${p["cmip7:grid_label"] || "—"}</td>
+          <td class="mono">${expId ? `<span class="table-gloss-term" tabindex="0" data-gloss-term="${expId}">${expId}</span>` : "—"}<div class="muted small">${varLabel ? `<span class="table-gloss-term" tabindex="0" data-gloss-term="${varLabel}">${varLabel}</span>` : ""}</div></td>
+          <td class="mono">${brandedName ? `<span class="table-gloss-term" tabindex="0" data-gloss-term="${brandedName}">${brandedName}</span>` : "—"}</td>
+          <td class="mono">${freqVal ? `<span class="table-gloss-term" tabindex="0" data-gloss-term="${freqVal}">${freqVal}</span>` : "—"} · ${gridVal ? `<span class="table-gloss-term" tabindex="0" data-gloss-term="${gridVal}">${gridVal}</span>` : "—"}</td>
           <td class="mono">${formatYearRange(p)}</td>
           <td class="mono">${formatSize(p.size)}</td>
           <td><button class="sm" onclick="event.stopPropagation(); toggleFilesRow(${origIdx})">${expanded ? tr("btnHide") : tr("btnFiles")} (${assets.length})</button></td>
@@ -1680,7 +1694,7 @@ esgpull download
       if (expanded) {
         const cdoCmd = getCdoCommand();
         const drawerBanner = `
-          <div class="drawer-note">
+          <div class="drawer-note" data-gloss-scope>
             ${tr("drawerNote", { latMin: state.latMin, latMax: state.latMax, lonMin: state.lonMin, lonMax: state.lonMax })}
           </div>
         `;
@@ -1708,6 +1722,7 @@ esgpull download
       }
       return html;
     }).join("");
+    annotateGlossaryTerms(tbody);
   }
 
   function setLiveModelFilter(model) {
@@ -2033,13 +2048,16 @@ esgpull download
   }
 
   function switchMainTab(tab) {
-    const target = (tab === "guides" || tab === "guidelines" || tab === "faq") ? "guides" : "explorer";
-    ["explorer", "guides"].forEach(k => {
+    let target = "explorer";
+    if (tab === "guides" || tab === "guidelines" || tab === "faq") target = "guides";
+    else if (tab === "quickstart" || tab === "quick-start" || tab === "start") target = "quickstart";
+    ["explorer", "quickstart", "guides"].forEach(k => {
       const panel = document.getElementById("panel-" + k);
       const btn = document.getElementById("tab-btn-" + k);
       if (panel) panel.classList.toggle("hidden", k !== target);
       if (btn) btn.classList.toggle("active", k === target);
     });
+    hideGlossPopover();
     if (target === "explorer") drawMap();
   }
 
@@ -2123,6 +2141,7 @@ esgpull download
         syncCodeMethodUi();
       }
       closeCiteModal();
+      hideGlossPopover();
     }
   });
 
@@ -2191,13 +2210,13 @@ esgpull download
   doi     = {10.5194/gmd-18-6671-2025},
   url     = {https://doi.org/10.5194/gmd-18-6671-2025}
 }`,
-      apa: "Camargo, M. G. P. (2026). CMIP7 Area Explorer & ESGF-NG Web Portal (Version 1.2.2) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24599748",
+      apa: "Camargo, M. G. P. (2026). CMIP7 Area Explorer & ESGF-NG Web Portal (Version 1.3.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.24599748",
       bibtex: `@software{camargo_2026_cmip7_area_explorer,
   author       = {Camargo, Marcelo G. P.},
   title        = {CMIP7 Area Explorer \\& ESGF-NG Web Portal},
   year         = 2026,
   publisher    = {Zenodo},
-  version      = {1.2.2},
+  version      = {1.3.0},
   doi          = {10.5281/zenodo.24599748},
   url          = {https://doi.org/10.5281/zenodo.24599748}
 }`
@@ -2205,6 +2224,564 @@ esgpull download
     const isBib = fmt.endsWith("bibtex");
     const label = isBib ? tr("btnCopyBibtex") : tr("btnCopyApa");
     copyWithFeedback(citations[fmt] || citations.apa, btn, label, tr("btnCopied"));
+  }
+
+  // --- Option 1C: Universal Inline Glossary, Technical Token & Decoder Popover ---
+  const BRANDED_VAR_RE = /^([a-z0-9]+)_(tavg|tmax|tmin|tsum|tpt)-([a-z0-9]+)-(hxy|hxys|hy|h0)-(u|sea|lnd|is|si)$/;
+  const RIPF_VARIANT_RE = /^r(\d+)i(\d+)p(\d+)f(\d+)$/i;
+
+  // Unambiguous technical tokens safe to auto-underline in prose & code boxes
+  const AUTO_TECH_TOKENS = [
+    "cdo sellonlatbox", "abrupt-4xCO2", "to_dataset_dict", "assign_coords",
+    "variant_label", "sellonlatbox", "intake-esgf", "intake_esgf",
+    "grid_label", "to_netcdf", "source_id", "piControl",
+    "ocnBgchem", "scen7-vl", "esm-hist", "tas_tmax", "tas_tmin", "tas_tavg",
+    "1pctCO2", "360_day", "MetaGrid", "scen7-m", "scen7-h", "esgpull",
+    "ds.isel", "seaIce", "xarray", "noleap", "Globus", "ds.sel",
+    "siconc", "fgco2", "_glb_", "mrso", "g110", "g126", "g108", "g124", "g216",
+    "wget", "zos", "tos", "NaN"
+  ];
+  const MONO_ONLY_TOKENS = ["historical", "amip"];
+
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function escapeRegex(s) {
+    return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function stripHtmlTags(s) {
+    return String(s || "").replace(/<[^>]+>/g, "");
+  }
+
+  function getActiveDict() {
+    return (window.CMIP7_I18N && window.CMIP7_I18N.getDict) ? window.CMIP7_I18N.getDict() : {};
+  }
+
+  function resolveTooltipEntry(termKey, helpKey) {
+    const dict = getActiveDict();
+
+    if (helpKey && dict.controlHelp && dict.controlHelp[helpKey]) {
+      const [meaning, desc] = dict.controlHelp[helpKey];
+      return { tag: dict.popKindControl || "Filter Guide", kind: "", meaning, desc };
+    }
+
+    const raw = String(termKey || "").trim();
+    if (!raw) return null;
+
+    // 1. Dynamic CMIP7 Branded Variable Decoder (e.g. tas_tmax-h2m-hxy-u)
+    const bm = raw.match(BRANDED_VAR_RE);
+    if (bm && dict.decoder) {
+      const [, root, stat, level, grid, mask] = bm;
+      const dec = dict.decoder;
+      const rootDesc = (dec.roots && dec.roots[root]) || root;
+      const statDesc = (dec.stats && dec.stats[stat]) || stat;
+      const lvlDesc = (dec.levels && dec.levels[level]) || level;
+      const gridDesc = (dec.grids && dec.grids[grid]) || grid;
+      const maskDesc = (dec.masks && dec.masks[mask]) || mask;
+      const title = (dec.brandedTitle || "{root} · {stat}")
+        .replace("{root}", rootDesc)
+        .replace("{stat}", statDesc);
+      const desc = (dec.brandedFmt || "{level} · {grid} · {mask}")
+        .replace("{root}", rootDesc)
+        .replace("{stat}", statDesc)
+        .replace("{level}", lvlDesc)
+        .replace("{grid}", gridDesc)
+        .replace("{mask}", maskDesc);
+      return {
+        tag: raw,
+        kind: dict.popKindBranded || "CMIP7 Branded Variable",
+        meaning: title,
+        desc
+      };
+    }
+
+    // 2. Dynamic RIPF Ensemble Variant Decoder (e.g. r6i1p1f2)
+    const vm = raw.match(RIPF_VARIANT_RE);
+    if (vm && dict.decoder) {
+      const [, r, i, p, f] = vm;
+      const dec = dict.decoder;
+      return {
+        tag: raw,
+        kind: dict.popKindVariant || "CMIP Ensemble Member",
+        meaning: (dec.variantTitle || "Ensemble Member {code}").replace("{code}", raw),
+        desc: (dec.variantFmt || "Realization #{r} · Initialization #{i} · Physics #{p} · Forcing #{f}.")
+          .replace("{r}", r).replace("{i}", i).replace("{p}", p).replace("{f}", f)
+      };
+    }
+
+    // 3. Technical terms dictionary (scenarios, xarray/CDO calls, grids, realms)
+    if (dict.techTerms) {
+      const tech = dict.techTerms[raw] || dict.techTerms[raw.toLowerCase()];
+      if (tech) {
+        return {
+          tag: raw,
+          kind: dict.popKindTech || "Climate / Code Term",
+          meaning: tech[0],
+          desc: tech[1]
+        };
+      }
+    }
+
+    // 4. Glossary 30-term dictionary
+    if (Array.isArray(dict.glossary)) {
+      const lower = raw.toLowerCase();
+      const found = dict.glossary.find(([acro]) => acro === raw) ||
+        dict.glossary.find(([acro]) => acro.toLowerCase() === lower);
+      if (found) {
+        return {
+          tag: found[0],
+          kind: dict.popKindGlossary || "Glossary",
+          meaning: found[1],
+          desc: stripHtmlTags(found[2])
+        };
+      }
+    }
+
+    return null;
+  }
+
+  function buildAutoTermRegex(includeMonoOnly) {
+    const dict = getActiveDict();
+    const glossTerms = Array.isArray(dict.glossary) ? dict.glossary.map(([a]) => a) : [];
+    const extras = includeMonoOnly ? MONO_ONLY_TOKENS : [];
+    const all = Array.from(new Set([...glossTerms, ...AUTO_TECH_TOKENS, ...extras]))
+      .filter(Boolean)
+      .sort((a, b) => b.length - a.length);
+    const parts = [
+      "[a-z0-9]+_(?:tavg|tmax|tmin|tsum|tpt)-[a-z0-9]+-(?:hxy|hxys|hy|h0)-(?:u|sea|lnd|is|si)",
+      "r\\d+i\\d+p\\d+f\\d+",
+      ...all.map(escapeRegex)
+    ];
+    return new RegExp(`(${parts.join("|")})`, "g");
+  }
+
+  function isWordBoundaryChar(ch) {
+    return !!ch && /[A-Za-z0-9_]/.test(ch);
+  }
+
+  function buildAnnotatedCodeHtml(code) {
+    const re = buildAutoTermRegex(true);
+    let out = "";
+    let last = 0;
+    let m;
+    while ((m = re.exec(code)) !== null) {
+      const tok = m[0];
+      const idx = m.index;
+      const before = idx > 0 ? code[idx - 1] : "";
+      const after = idx + tok.length < code.length ? code[idx + tok.length] : "";
+      const startsAlpha = /^[A-Za-z0-9]/.test(tok);
+      const endsAlpha = /[A-Za-z0-9]$/.test(tok);
+      if ((startsAlpha && isWordBoundaryChar(before)) || (endsAlpha && isWordBoundaryChar(after))) {
+        continue;
+      }
+      if (!resolveTooltipEntry(tok)) continue;
+      out += escapeHtml(code.slice(last, idx));
+      out += `<span class="code-gloss-term" tabindex="0" data-gloss-term="${escapeHtml(tok)}">${escapeHtml(tok)}</span>`;
+      last = idx + tok.length;
+    }
+    out += escapeHtml(code.slice(last));
+    return out;
+  }
+
+  function renderAnnotatedCode(code) {
+    const pre = document.getElementById("code-output");
+    if (!pre) return;
+    pre.innerHTML = buildAnnotatedCodeHtml(code);
+  }
+
+  function annotateGlossaryTerms(rootEl) {
+    const root = rootEl || document;
+    const scopes = root.matches && root.matches("[data-gloss-scope]")
+      ? [root]
+      : Array.from(root.querySelectorAll("[data-gloss-scope]"));
+    if (!scopes.length) return;
+
+    const reProse = buildAutoTermRegex(false);
+    const reMono = buildAutoTermRegex(true);
+    const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "CODE", "PRE", "INPUT", "SELECT", "TEXTAREA", "OPTION", "BUTTON", "A", "SUMMARY"]);
+
+    scopes.forEach(scope => {
+      const seen = new Set();
+      const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+          let p = node.parentNode;
+          while (p && p !== scope) {
+            if (SKIP_TAGS.has(p.nodeName)) return NodeFilter.FILTER_REJECT;
+            if (p.classList && (p.classList.contains("gloss-term") || p.classList.contains("code-gloss-term") || p.classList.contains("table-gloss-term"))) {
+              return NodeFilter.FILTER_REJECT;
+            }
+            p = p.parentNode;
+          }
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+
+      const textNodes = [];
+      let n;
+      while ((n = walker.nextNode())) textNodes.push(n);
+
+      textNodes.forEach(textNode => {
+        const text = textNode.nodeValue;
+        const inMono = !!(textNode.parentNode && textNode.parentNode.closest && textNode.parentNode.closest(".mono"));
+        const re = inMono ? reMono : reProse;
+        re.lastIndex = 0;
+        let last = 0;
+        let frag = null;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          const tok = m[0];
+          const idx = m.index;
+          const before = idx > 0 ? text[idx - 1] : "";
+          const after = idx + tok.length < text.length ? text[idx + tok.length] : "";
+          const startsAlpha = /^[A-Za-z0-9]/.test(tok);
+          const endsAlpha = /[A-Za-z0-9]$/.test(tok);
+          if ((startsAlpha && isWordBoundaryChar(before)) || (endsAlpha && isWordBoundaryChar(after))) {
+            continue;
+          }
+          // Avoid underlining inside URLs/hostnames like discovery.east.esgf.io
+          if (before === "." || before === "/" || after === "/") continue;
+          const normKey = tok.toLowerCase();
+          if (seen.has(normKey)) continue;
+          if (!resolveTooltipEntry(tok)) continue;
+
+          seen.add(normKey);
+          if (!frag) frag = document.createDocumentFragment();
+          if (idx > last) frag.appendChild(document.createTextNode(text.slice(last, idx)));
+          const span = document.createElement("span");
+          span.className = "gloss-term";
+          span.tabIndex = 0;
+          span.setAttribute("data-gloss-term", tok);
+          span.textContent = tok;
+          frag.appendChild(span);
+          last = idx + tok.length;
+        }
+        if (frag) {
+          if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+          textNode.parentNode.replaceChild(frag, textNode);
+        }
+      });
+    });
+  }
+
+  let activePopoverTarget = null;
+
+  function showGlossPopover(target) {
+    const pop = document.getElementById("gloss-popover");
+    if (!pop || !target) return;
+    const entry = resolveTooltipEntry(target.getAttribute("data-gloss-term"), target.getAttribute("data-help-key"));
+    if (!entry) return;
+
+    document.getElementById("gloss-pop-tag").textContent = entry.tag;
+    document.getElementById("gloss-pop-kind").textContent = entry.kind;
+    document.getElementById("gloss-pop-meaning").textContent = entry.meaning;
+    document.getElementById("gloss-pop-desc").textContent = entry.desc;
+
+    pop.style.left = "0px";
+    pop.style.top = "0px";
+    pop.classList.add("visible");
+    pop.setAttribute("aria-hidden", "false");
+
+    const rect = target.getBoundingClientRect();
+    const pw = pop.offsetWidth;
+    const ph = pop.offsetHeight;
+    let left = rect.left + rect.width / 2 - pw / 2;
+    left = Math.max(12, Math.min(window.innerWidth - pw - 12, left));
+    let top = rect.top - ph - 8;
+    if (top < 12) top = rect.bottom + 8;
+
+    pop.style.left = `${Math.round(left)}px`;
+    pop.style.top = `${Math.round(top)}px`;
+    activePopoverTarget = target;
+  }
+
+  function hideGlossPopover() {
+    const pop = document.getElementById("gloss-popover");
+    if (pop) {
+      pop.classList.remove("visible");
+      pop.setAttribute("aria-hidden", "true");
+    }
+    activePopoverTarget = null;
+  }
+
+  document.addEventListener("mouseover", (e) => {
+    const t = e.target.closest("[data-gloss-term], [data-help-key]");
+    if (t) showGlossPopover(t);
+  });
+  document.addEventListener("mouseout", (e) => {
+    const t = e.target.closest("[data-gloss-term], [data-help-key]");
+    if (t && (!e.relatedTarget || !t.contains(e.relatedTarget))) hideGlossPopover();
+  });
+  document.addEventListener("focusin", (e) => {
+    const t = e.target.closest("[data-gloss-term], [data-help-key]");
+    if (t) showGlossPopover(t);
+  });
+  document.addEventListener("focusout", (e) => {
+    if (e.target.closest("[data-gloss-term], [data-help-key]")) hideGlossPopover();
+  });
+  document.addEventListener("click", (e) => {
+    const helpBtn = e.target.closest("[data-help-key]");
+    if (helpBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (activePopoverTarget === helpBtn) hideGlossPopover();
+      else showGlossPopover(helpBtn);
+      return;
+    }
+    const term = e.target.closest("[data-gloss-term]");
+    if (term) {
+      if (activePopoverTarget === term) hideGlossPopover();
+      else showGlossPopover(term);
+      return;
+    }
+    if (activePopoverTarget) hideGlossPopover();
+  });
+  window.addEventListener("scroll", hideGlossPopover, { passive: true });
+
+  // --- Collapsible & Searchable Glossary ---
+  function syncGlossaryDrawer() {
+    const drawer = document.getElementById("glossary-drawer");
+    const btn = document.getElementById("glossary-toggle-btn");
+    const input = document.getElementById("glossary-search-input");
+    const tbody = document.getElementById("glossary-tbody");
+    const emptyEl = document.getElementById("glossary-empty-msg");
+    const badgeEl = document.getElementById("glossary-count-badge");
+    if (!drawer || !tbody) return;
+
+    const q = ((input && input.value) || "").trim().toLowerCase();
+    const rows = Array.from(tbody.querySelectorAll("tr"));
+    let visibleCount = 0;
+    rows.forEach(trEl => {
+      const match = !q || trEl.textContent.toLowerCase().includes(q);
+      trEl.classList.toggle("hidden", !match);
+      if (match) visibleCount++;
+    });
+
+    const isOpen = state.glossaryOpen || q.length > 0;
+    drawer.classList.toggle("hidden", !isOpen);
+    if (btn) {
+      btn.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      btn.textContent = isOpen ? tr("glossaryHideList") : tr("glossaryBrowseAll");
+    }
+    if (emptyEl) emptyEl.classList.toggle("hidden", visibleCount > 0);
+    if (badgeEl) {
+      badgeEl.textContent = q ? `(${visibleCount}/${rows.length})` : `(${rows.length})`;
+    }
+  }
+
+  function toggleGlossaryDrawer() {
+    const input = document.getElementById("glossary-search-input");
+    if (state.glossaryOpen && input && input.value) {
+      input.value = "";
+    }
+    state.glossaryOpen = !state.glossaryOpen;
+    syncGlossaryDrawer();
+  }
+
+  function onGlossarySearch() {
+    syncGlossaryDrawer();
+  }
+
+  // --- Quick Start Tab (3-Click Chooser & Explore by Topic) ---
+  const QS_GOAL_ORDER = ["heat", "flood", "drought", "coast", "polar", "carbon"];
+  const QS_ROLE_ORDER = ["planner", "student", "researcher"];
+  const QS_TIME_ORDER = ["hist", "near", "late"];
+  let qsToastTimer = null;
+
+  function showQsToast(msg) {
+    const toast = document.getElementById("qs-toast");
+    const textEl = document.getElementById("qs-toast-text");
+    if (!toast || !textEl) return;
+    textEl.textContent = msg;
+    toast.classList.remove("hidden");
+    clearTimeout(qsToastTimer);
+    qsToastTimer = setTimeout(() => toast.classList.add("hidden"), 4600);
+  }
+
+  function pickQuickStart(group, val) {
+    if (group === "goal") state.qsGoal = val;
+    else if (group === "role") state.qsRole = val;
+    else if (group === "time") state.qsTime = val;
+    renderQuickStart();
+  }
+
+  function getChooserTargetParams(goalKey, timeKey) {
+    const dict = getActiveDict();
+    const g = dict.qsGoals && dict.qsGoals[goalKey];
+    if (!g) return null;
+    if (timeKey === "hist") {
+      return {
+        exp: goalKey === "carbon" ? "esm-hist" : "historical",
+        tStart: "1985-01-01",
+        tEnd: "2014-12-31",
+        windowLabel: "1985–2014"
+      };
+    }
+    if (timeKey === "near") {
+      return {
+        exp: goalKey === "carbon" ? "scen7-h" : g.defaultExp,
+        tStart: "2030-01-01",
+        tEnd: "2050-12-31",
+        windowLabel: "2030–2050"
+      };
+    }
+    return {
+      exp: goalKey === "carbon" ? "scen7-h" : g.defaultExp,
+      tStart: "2070-01-01",
+      tEnd: "2100-12-31",
+      windowLabel: "2070–2100"
+    };
+  }
+
+  const QS_ICONS = {
+    heat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path></svg>',
+    flood: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"></path><path d="M8 19v2"></path><path d="M12 17v4"></path><path d="M16 19v2"></path></svg>',
+    drought: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path><line x1="4" y1="4" x2="20" y2="20"></line></svg>',
+    coast: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path><path d="M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path><path d="M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"></path></svg>',
+    polar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="2" x2="12" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line><line x1="19.07" y1="4.93" x2="4.93" y2="19.07"></line></svg>',
+    carbon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>',
+    clock: '<svg class="qs-spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+    code: '<svg class="qs-spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>',
+    branch: '<svg class="qs-spec-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="3" x2="6" y2="15"></line><circle cx="18" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M18 9a9 9 0 0 1-9 9"></path></svg>',
+    layers: '<svg class="qs-mini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 12 12 17 22 12"></polyline><polyline points="2 17 12 22 22 17"></polyline></svg>',
+    sliders: '<svg class="qs-mini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>',
+    clockMini: '<svg class="qs-mini-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+    info: '<svg class="qs-keep-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>'
+  };
+
+  function renderQuickStart() {
+    const dict = getActiveDict();
+    if (!dict.qsGoals) return;
+
+    const goalBox = document.getElementById("qs-goal-chips");
+    const roleBox = document.getElementById("qs-role-chips");
+    const timeBox = document.getElementById("qs-time-chips");
+    const outBox = document.getElementById("qs-chooser-output");
+    const topicsGrid = document.getElementById("qs-topics-grid");
+    if (!goalBox || !roleBox || !timeBox || !outBox || !topicsGrid) return;
+
+    goalBox.innerHTML = QS_GOAL_ORDER.map(k => `
+      <button type="button" class="qs-chip ${state.qsGoal === k ? "active" : ""}" onclick="pickQuickStart('goal', '${k}')">${dict.qsGoals[k].chip}</button>
+    `).join("");
+
+    roleBox.innerHTML = QS_ROLE_ORDER.map(k => `
+      <button type="button" class="qs-chip ${state.qsRole === k ? "active" : ""}" onclick="pickQuickStart('role', '${k}')">${dict.qsRoles[k]}</button>
+    `).join("");
+
+    timeBox.innerHTML = QS_TIME_ORDER.map(k => `
+      <button type="button" class="qs-chip ${state.qsTime === k ? "active" : ""}" onclick="pickQuickStart('time', '${k}')">${dict.qsTimes[k]}</button>
+    `).join("");
+
+    const g = dict.qsGoals[state.qsGoal] || dict.qsGoals.heat;
+    const params = getChooserTargetParams(state.qsGoal, state.qsTime);
+    const step1Body = state.qsTime === "hist"
+      ? `${g.varSummary} ${dict.qsBaselineOnlyNote}`
+      : `${g.varSummary} ${dict.qsBaselineNote}`;
+    const step2Body = tr("qsFutureLine", { pair: state.qsTime === "hist" ? params.exp : g.pairText, window: params.windowLabel });
+    const step3Body = (dict.qsEnsembleByRole && dict.qsEnsembleByRole[state.qsRole]) || "";
+    const keepInMind = (g.keepInMind && g.keepInMind[state.qsRole]) || "";
+
+    outBox.innerHTML = `
+      <div class="qs-result-head">
+        <div>
+          <div class="qs-result-kicker">${dict.qsChecklistKicker}</div>
+          <div class="qs-result-title">${g.title} · <span class="mono">${g.varCode}</span></div>
+        </div>
+        <button type="button" class="primary-btn" onclick="applyQuickStartRecipe('${state.qsGoal}', '${params.exp}', '${params.tStart}', '${params.tEnd}')">${dict.qsBtnApply}</button>
+      </div>
+      <div class="qs-checklist-grid">
+        <div class="qs-check-card">
+          <div class="qs-check-title">${QS_ICONS.sliders}<span>${dict.qsStep1Title}</span></div>
+          <div class="muted">${step1Body}</div>
+        </div>
+        <div class="qs-check-card">
+          <div class="qs-check-title">${QS_ICONS.clockMini}<span>${dict.qsStep2Title}</span></div>
+          <div class="muted">${step2Body}</div>
+        </div>
+        <div class="qs-check-card">
+          <div class="qs-check-title">${QS_ICONS.layers}<span>${dict.qsStep3Title}</span></div>
+          <div class="muted">${step3Body}</div>
+        </div>
+      </div>
+      <div class="qs-keep-in-mind">
+        ${QS_ICONS.info}
+        <div><strong>${dict.qsKeepInMind}</strong> ${keepInMind}</div>
+      </div>
+    `;
+
+    topicsGrid.innerHTML = QS_GOAL_ORDER.map(k => {
+      const item = dict.qsGoals[k];
+      const topic = (dict.qsTopics && dict.qsTopics[k]) || {};
+      const defStart = item.defaultExp === "esm-hist" ? "1985-01-01" : (k === "drought" ? "2030-01-01" : (k === "polar" ? "2050-01-01" : "2070-01-01"));
+      const defEnd = item.defaultExp === "esm-hist" ? "2014-12-31" : (k === "drought" ? "2060-12-31" : "2100-12-31");
+      const realmWord = item.realmTag.split(" ")[0];
+      const realmRest = item.realmTag.slice(realmWord.length);
+      const cardTitle = topic.title || item.title;
+      const cardDesc = topic.desc || item.desc;
+      const cardWindow = topic.window || `${defStart.slice(0, 4)}–${defEnd.slice(0, 4)}`;
+      const cardTip = topic.tip || (item.keepInMind && item.keepInMind.planner) || "";
+      return `
+        <article class="qs-topic-card" data-gloss-scope>
+          <div class="stack-sm">
+            <div class="qs-topic-head">
+              <div class="qs-topic-title-wrap">
+                <span class="qs-topic-icon">${QS_ICONS[k] || ""}</span>
+                <h3 class="qs-topic-title">${cardTitle}</h3>
+              </div>
+              <span class="qs-realm-chip mono"><span class="table-gloss-term" tabindex="0" data-gloss-term="${realmWord}">${realmWord}</span>${realmRest}</span>
+            </div>
+            <p class="qs-topic-desc muted">${cardDesc}</p>
+            <div class="qs-spec-box mono">
+              <div class="qs-spec-row" title="${dict.qsVarLabel}">${QS_ICONS.code}<span class="table-gloss-term" tabindex="0" data-gloss-term="${item.varCode}">${item.varCode}</span></div>
+              <div class="qs-spec-row" title="${dict.qsPairLabel}">${QS_ICONS.branch}<span>${item.pairText}</span></div>
+              <div class="qs-spec-row">${QS_ICONS.clock}<span>${cardWindow}</span></div>
+            </div>
+            <div class="qs-keep-in-mind">
+              ${QS_ICONS.info}
+              <div><strong>${dict.qsKeepInMind}</strong> ${cardTip}</div>
+            </div>
+          </div>
+          <button type="button" class="primary-btn qs-load-btn" onclick="applyQuickStartRecipe('${k}', '${item.defaultExp}', '${defStart}', '${defEnd}')">${dict.qsBtnLoadTopic}</button>
+        </article>
+      `;
+    }).join("");
+
+    const qsPanel = document.getElementById("panel-quickstart");
+    if (qsPanel) annotateGlossaryTerms(qsPanel);
+  }
+
+  function applyQuickStartRecipe(goalKey, exp, tStart, tEnd) {
+    const dict = getActiveDict();
+    const g = dict.qsGoals && dict.qsGoals[goalKey];
+    if (!g) return;
+
+    const domainEl = document.getElementById("filter-domain");
+    const expEl = document.getElementById("select-experiment");
+    const gridEl = document.getElementById("select-grid");
+    const startEl = document.getElementById("input-time-start");
+    const endEl = document.getElementById("input-time-end");
+
+    if (domainEl) domainEl.value = "all";
+    if (expEl && exp) expEl.value = exp;
+    if (gridEl) gridEl.value = "any";
+    if (startEl && tStart) startEl.value = tStart;
+    if (endEl && tEnd) endEl.value = tEnd;
+
+    const foundVar = VARIABLES.find(v => v.rowKey === g.varKey);
+    if (foundVar) state.selectedVar = foundVar;
+
+    switchMainTab("explorer");
+    renderVariablesTable();
+    updateGeneratedCode();
+    maybeAutoQuery();
+
+    showQsToast(tr("qsToastLoaded", { title: g.title, varCode: g.varCode, exp }));
+    const step02 = document.getElementById("step02-card");
+    if (step02 && step02.scrollIntoView) {
+      step02.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
 
   window.__onLanguageChanged = function () {
@@ -2215,6 +2792,10 @@ esgpull download
     renderVariablesTable();
     renderLiveDatasets();
     updateCartBar();
+    renderQuickStart();
+    syncGlossaryDrawer();
+    annotateGlossaryTerms(document);
+    updateGeneratedCode();
     if (state.activeEndpoint || state.liveItems.length > 0) {
       updateEsgfStatusBanner();
     }
@@ -2267,7 +2848,11 @@ esgpull download
     copyCdoCommand,
     openCiteModal,
     closeCiteModal,
-    copyCitation
+    copyCitation,
+    toggleGlossaryDrawer,
+    onGlossarySearch,
+    pickQuickStart,
+    applyQuickStartRecipe
   });
 
   try {
@@ -2284,12 +2869,15 @@ esgpull download
   syncCodeMethodUi();
   document.getElementById("proj-ne").classList.toggle("active", state.projection === "naturalEarth");
   document.getElementById("proj-eq").classList.toggle("active", state.projection === "equirect");
+  renderQuickStart();
+  syncGlossaryDrawer();
+  annotateGlossaryTerms(document);
   refreshAll();
   const initialTab = getInitialTabFromUrl();
   if (initialTab !== "explorer") switchMainTab(initialTab);
   window.addEventListener("hashchange", () => {
     const t = getInitialTabFromUrl();
-    if (t === "guides" || t === "explorer") switchMainTab(t);
+    if (t === "guides" || t === "explorer" || t === "quickstart") switchMainTab(t);
   });
   maybeAutoQuery();
 })();

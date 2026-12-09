@@ -30,9 +30,12 @@ Open-source interactive cartographic web application and zero-dependency Python 
 - **Live ESGF-NG STAC Dataset Explorer & Download Cart**:
   - Queries `https://discovery.east.esgf.io/search` (with automatic fallback to `https://api.stac.esgf.ceda.ac.uk/search`) for live CMIP7 holdings.
   - Filter by model (`source_id`), frequency, grid label (`g110`, `g126`, etc.), inspect individual `.nc` assets, and export `subset_cmip7.py` (`intake-esgf` + `xarray` area crop) or `download_cmip7.sh` (`wget` + `cdo sellonlatbox`).
-- **Multilingual UI & Unified Guides Tab**:
+- **Quick Start Tab & Universal Hover Tooltips**:
+  - Dedicated **Quick Start** (`Início Rápido` / `Inicio Rápido`) tab with a 3-click guided chooser (**Question × Background × Time Window**), **Explore by Topic** cards with minimalist visual cues and **Keep in mind** notes, and one-click **Load in Explorer →** pre-fill that preserves your selected map box.
+  - **Universal Inline Hover Explanations**: Hover or tap dotted acronyms, CMIP7 branded variable codes (dynamically decoded, e.g., `tas_tmax-h2m-hxy-u`), RIPF ensemble variants (`r6i1p1f2`), scenarios (`scen7-m`), and Python/CDO calls (`ds.isel`, `assign_coords`, `cdo sellonlatbox`) across prose, tables, and the Step 03 code box, plus subtle `(?)` filter badges in Step 02.
+- **Multilingual UI & Reorganized Guides Tab**:
   - Instant switching between **English**, **Português (PT-BR)**, and **Español (ES)** (`?lang=en|pt|es`), defaulting to English.
-  - Unified **Guides** tab with localized **Visual User Guide PDFs**, CMIP7 data access & syntax reference, a 30-term **Glossary**, collapsible **FAQs**, and persistent Light/Dark themes.
+  - Progressive **Guides** tab with localized **Visual User Guide PDFs**, collapsible **FAQs**, CMIP7 technical reference cards, a **collapsible searchable 30-term Glossary**, and persistent Light/Dark themes.
 
 ## Local Usage
 

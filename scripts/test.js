@@ -141,6 +141,69 @@ test("i18n.js has matching keys, 30 glossary rows, and 8 FAQs across en, pt, es"
   assert.strictEqual(T.en.faqs.length, 8, "EN FAQs should have 8 items");
   assert.strictEqual(T.pt.faqs.length, 8, "PT FAQs should have 8 items");
   assert.strictEqual(T.es.faqs.length, 8, "ES FAQs should have 8 items");
+
+  // Nested parity for Quick Start, controlHelp, techTerms, decoder
+  ["qsGoals", "qsTopics", "qsRoles", "qsTimes", "qsEnsembleByRole", "controlHelp", "techTerms"].forEach(section => {
+    const eK = Object.keys(T.en[section]).sort();
+    assert.deepStrictEqual(Object.keys(T.pt[section]).sort(), eK, `PT.${section} keys must match EN`);
+    assert.deepStrictEqual(Object.keys(T.es[section]).sort(), eK, `ES.${section} keys must match EN`);
+  });
+});
+
+// 5. Test universal tooltip decoder (branded vars, RIPF variants, scenarios, xarray/CDO) & code-box text fidelity
+test("resolveTooltipEntry decodes branded variables, RIPF variants, scenarios, and ds.isel; code annotation preserves exact text", () => {
+  const ctx = { window: {}, document: { documentElement: {}, querySelectorAll: () => [], getElementById: () => null }, location: { search: "", hash: "" } };
+  new Function("window", "document", "location", i18nSrc)(ctx.window, ctx.document, ctx.location);
+
+  const helperBundle = [
+    'const BRANDED_VAR_RE = /^([a-z0-9]+)_(tavg|tmax|tmin|tsum|tpt)-([a-z0-9]+)-(hxy|hxys|hy|h0)-(u|sea|lnd|is|si)$/ ;',
+    'const RIPF_VARIANT_RE = /^r(\\d+)i(\\d+)p(\\d+)f(\\d+)$/i;',
+    appSrc.match(/const AUTO_TECH_TOKENS = \[[\s\S]*?\];/)[0],
+    'const MONO_ONLY_TOKENS = ["historical", "amip"];',
+    extractFunction(appSrc, "escapeHtml"),
+    extractFunction(appSrc, "escapeRegex"),
+    extractFunction(appSrc, "stripHtmlTags"),
+    extractFunction(appSrc, "getActiveDict"),
+    extractFunction(appSrc, "resolveTooltipEntry"),
+    extractFunction(appSrc, "buildAutoTermRegex"),
+    extractFunction(appSrc, "isWordBoundaryChar"),
+    extractFunction(appSrc, "buildAnnotatedCodeHtml"),
+    "return { resolveTooltipEntry, buildAnnotatedCodeHtml };"
+  ].join("\n");
+
+  const { resolveTooltipEntry, buildAnnotatedCodeHtml } = new Function("window", helperBundle)(ctx.window);
+
+  // Dynamic CMIP7 branded variable decoding
+  const b = resolveTooltipEntry("tas_tmax-h2m-hxy-u");
+  assert(b && b.meaning.includes("Daily max") && b.desc.includes("2m height") && b.desc.includes("Everywhere"), "Should decode tas_tmax-h2m-hxy-u concisely");
+
+  // Dynamic RIPF ensemble member decoding
+  const r = resolveTooltipEntry("r6i1p1f2");
+  assert(r && r.desc.includes("Run #6") && r.desc.includes("Forcing #2"), "Should decode r6i1p1f2 concisely");
+
+  // Scenario & Python/xarray terms
+  const scen = resolveTooltipEntry("scen7-m");
+  assert(scen && scen.meaning.includes("Medium"), "Should resolve scen7-m");
+  const isel = resolveTooltipEntry("ds.isel");
+  assert(isel && isel.desc.includes("curvilinear"), "Should resolve ds.isel");
+
+  // Step 02 (?) control help
+  const ctrl = resolveTooltipEntry("", "helpGrid");
+  assert(ctrl && ctrl.meaning.includes("Grid"), "Should resolve helpGrid");
+
+  // Code box annotation wraps tokens AND preserves exact plain text byte-for-byte
+  const samplePy = 'import intake_esgf\n# experiment_id="scen7-m", variable="tas_tmax-h2m-hxy-u"\nsubset = ds.isel({dims[0]: mask})\nsubset.load().to_netcdf("out.nc")\n';
+  const html = buildAnnotatedCodeHtml(samplePy);
+  assert(html.includes('data-gloss-term="ds.isel"'), "Code HTML should annotate ds.isel");
+  assert(html.includes('data-gloss-term="tas_tmax-h2m-hxy-u"'), "Code HTML should annotate branded variable");
+  assert(html.includes('data-gloss-term="scen7-m"'), "Code HTML should annotate scen7-m");
+  const stripped = html
+    .replace(/<[^>]+>/g, "")
+    .replace(/&quot;/g, '"')
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+  assert.strictEqual(stripped, samplePy, "Stripped code HTML text must equal original Python source byte-for-byte");
 });
 
 console.log(`\n${passed} tests passed.`);
