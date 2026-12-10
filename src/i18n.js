@@ -21,7 +21,7 @@
     en: {
       htmlLang: "en",
       pageTitle: "CMIP7 Area Explorer & ESGF-NG Portal",
-      subtitle: "Sort and download state-of-the-art climate projection datasets.",
+      subtitle: "Preview, sort, and download state-of-the-art climate projection datasets.",
       navExplorer: "Area Explorer",
       navGuides: "Guides",
       switchToDark: "Switch to Dark Mode",
@@ -65,7 +65,9 @@
       latMax: "Latitude (Max)",
       lonMin: "Longitude (Min)",
       lonMax: "Longitude (Max)",
-      lonInputTitle: "Accepts -180..180 or 0..360",
+      latInputTitle: "Accepts -90..90 or N/S (e.g. 90 S, 23.5°N)",
+      lonInputTitle: "Accepts -180..180, E/W (e.g. 45 W), or 0..360",
+      coordFormatHint: "Type -90, 90 S, 45 W, or 0–360",
       countrySearchPlaceholder: "Jump to country (e.g. Brazil, Spain, Japan)...",
       noCountryMatch: "No matching country found",
       eligibilityHeading: "Regional Eligibility Summary",
@@ -269,42 +271,42 @@
       faqs: [
         [
           "01",
-          "Does this website crop and download NetCDF files directly inside my browser?",
-          'Official ESGF-NG mirrors distribute full-globe (<span class="mono">_glb_</span>) NetCDF4 files that often span hundreds of megabytes to several gigabytes per simulation. Rather than pulling multi-gigabyte arrays into browser memory, <strong>CMIP7 Area Explorer</strong> queries live ESGF-NG STAC catalogs in real time and generates a reproducible <span class="mono">intake-esgf</span> + <span class="mono">xarray</span> Python script (or <span class="mono">wget</span> + <span class="mono">cdo sellonlatbox</span> workflow) that subsets and saves your exact bounding box on your workstation or HPC environment.'
+          "How do I select a country, region, or custom area on the map?",
+          'You can delimit an area in four ways: drag a box on the map, <strong>double-click any country</strong> in Area Explorer (or single-click a country in <strong>Warming Preview</strong>), type a country name in the <strong>Jump to country</strong> bar, or enter exact Latitude/Longitude bounds in <span class="mono">±180°</span>, <span class="mono">N/S/E/W</span> (e.g. <span class="mono">90 S</span>, <span class="mono">45 W</span>), or <span class="mono">0–360°</span> format.'
         ],
         [
           "02",
-          'Why do CMIP7 variable names look like <span class="mono">tas_tavg-h2m-hxy-u</span> instead of CMIP6\'s <span class="mono">Amon.tas</span>?',
-          'Under the <strong>MIP-DRS7</strong> standard, CMIP7 replaces opaque CMOR table names with self-describing <strong>branded variable names</strong> formatted as <span class="mono">&lt;root&gt;_&lt;temporal&gt;-&lt;vertical&gt;-&lt;horizontal&gt;-&lt;area_mask&gt;</span>. For example, daily maximum and minimum 2m air temperature share the physical root <span class="mono">tas</span> and are distinguished explicitly as <span class="mono">tas_tmax-h2m-hxy-u</span> and <span class="mono">tas_tmin-h2m-hxy-u</span>. Step 02 displays both the new CMIP7 branded syntax and legacy CMIP6 equivalents side by side.'
+          "I'm not sure which CMIP7 variable or scenario to download. Where should I start?",
+          'Open the <strong>Quick Start</strong> tab and answer three quick questions (your climate topic, background, and time window) or pick a card under <strong>Explore by Topic</strong>. Clicking <strong>Load in Explorer</strong> pre-fills the matching variable, experiment, and dates in Step 02 while keeping your selected map box.'
         ],
         [
           "03",
-          'How are <span class="mono">0°–360°</span> longitudes and Prime Meridian (<span class="mono">0°</span>) crossings handled?',
-          'Both <span class="mono">-180°..180°</span> and <span class="mono">0°..360°</span> values work implicitly in the Step 01 Longitude inputs. In Step 03, the exported Python script automatically checks <span class="mono">ds.lon.max() &gt; 180</span> at runtime and normalizes longitudes before calling <span class="mono">ds.sel(...)</span>, so regions crossing <span class="mono">0°E</span> (such as Europe, Mediterranean, or West Africa) work seamlessly.'
+          "How does Warming Preview work, and is it real CMIP7 data?",
+          'Yes. <strong>Warming Preview</strong> displays real multi-model air temperature changes (<span class="mono">tas_tavg-h2m-hxy-u</span> relative to <span class="mono">1985–2014</span>) computed from live ESGF-NG CMIP7-AFT runs. You can switch between <span class="mono">2030–2050</span> and <span class="mono">2070–2100</span>, scrub or play the <span class="mono">2025–2100</span> timelapse, switch to the <strong>3D Globe</strong>, zoom in, and click <strong>Download this region\'s CMIP7 data</strong> to export full files.'
         ],
         [
           "04",
-          'What do the <span class="mono">⚠ No ocean in box</span> or <span class="mono">⚠ Low/no sea ice</span> status warnings mean?',
-          'When you draw or move a box on the 1:50m map, the portal tests spatial intersection against land polygons, ocean waters, and high-latitude polar zones (<span class="mono">|lat| ≥ 58°</span>). If you select an inland continental box (e.g., central Amazonia), ocean-masked variables (<span class="mono">-sea</span>, such as <span class="mono">tos</span> or <span class="mono">fgco2</span>) will contain only missing/masked grid cells (<span class="mono">NaN</span>). These flags are advisory diagnostics, so you can still click any variable and query the catalog.'
+          "How do I download a NetCDF file cropped to only my selected region?",
+          'Official ESGF-NG mirrors only distribute full-globe (<span class="mono">_glb_</span>) NetCDF4 files. To save only your bounding box, click <strong>Download .py</strong> under <strong>Python Area Crop ★</strong> in Step 03 and run it locally (<span class="mono">intake-esgf</span> + <span class="mono">xarray</span>). The script automatically handles <span class="mono">0..360</span> longitudes, 2D curvilinear ocean grids (<span class="mono">ds.isel</span>), and <span class="mono">360_day</span> model calendars.'
         ],
         [
           "05",
-          'Why did a live ESGF-NG scan return <span class="mono">0 live datasets found</span> for a specific combination?',
-          'CMIP7 and Assessment Fast Track (CMIP7-AFT) simulations are progressively published across federated STAC endpoints (<span class="mono">discovery.east.esgf.io</span> and <span class="mono">api.stac.esgf.ceda.ac.uk</span>). If a specific scenario or grid label currently returns zero matches, try leaving <span class="mono">grid_label</span> set to <strong>Any</strong>, testing core experiments such as <span class="mono">historical</span>, <span class="mono">esm-hist</span>, <span class="mono">piControl</span>, <span class="mono">scen7-vl</span>, or <span class="mono">scen7-h</span>, or running the standalone CLI script <span class="mono">scripts/cmip7_check_area.py</span>.'
+          'What do acronyms and codes like <span class="mono">tas_tmax-h2m-hxy-u</span>, <span class="mono">scen7-m</span>, or <span class="mono">ds.isel</span> mean?',
+          'Hover or tap any dotted acronym, CMIP7 branded variable code, ScenarioMIP label, model name, or Python/CDO token anywhere on the website (including inside tables and the Step 03 code box) for an instant plain-language explanation, or search all 30 terms in the <strong>Glossary</strong> below.'
         ],
         [
           "06",
-          "Do I need an ESGF OpenID account or API key to use this portal or download files?",
-          'No API key or login is required to use CMIP7 Area Explorer or download public HTTPS NetCDF assets. Legacy ESGF OpenID has been retired in ESGF-NG; if you later use bulk transfer services such as Globus on <a href="https://metagrid.esgf-west.org/" target="_blank" rel="noopener noreferrer">ESGF MetaGrid</a>, sign-in uses modern Institutional SSO or GitHub authentication.'
+          'Why did a live search return 0 datasets, or show a warning like <span class="mono">⚠ No ocean in box</span>?',
+          'Area warnings tell you ahead of time when a masked variable (<span class="mono">-sea</span> or <span class="mono">-lnd</span>) would return empty <span class="mono">NaN</span> cells over your box. If a live ESGF-NG scan returns zero datasets, leave <span class="mono">grid_label</span> set to <strong>Any</strong> and try core experiments (<span class="mono">historical</span>, <span class="mono">scen7-vl</span>, <span class="mono">scen7-h</span>), since CMIP7-AFT simulations are still being published progressively.'
         ],
         [
           "07",
-          'How do the <span class="mono">Atlas</span> and <span class="mono">Satellite</span> map views and overlays help area selection?',
-          'Click the stacked <strong>Layers</strong> icon beneath the zoom buttons (<span class="mono">+ / − / ⟲</span>) to switch between the fast offline <strong>1:50m Vector Atlas</strong> and <strong>Satellite</strong> (ESA Copernicus Sentinel-2 Cloudless), and toggle <strong>Borders &amp; Labels</strong> or the <strong>Lat/Lon Grid</strong>.'
+          "Do I need an account, OpenID, or API key to use this portal or download files?",
+          'No login or API key is required to browse, preview, or download public HTTPS NetCDF files. Legacy ESGF OpenID is retired; you only need Institutional SSO or GitHub sign-in if you later transfer multi-terabyte ensembles via Globus on <a href="https://metagrid.esgf-west.org/" target="_blank" rel="noopener noreferrer">ESGF MetaGrid</a>.'
         ],
         [
           "08",
-          "What licenses govern CMIP7 datasets and this web application, and how do I cite it?",
+          "What licenses govern CMIP7 datasets and this web application, and how do I cite them?",
           'All CMIP7 model outputs are released under <strong>Creative Commons Attribution 4.0 (<span class="mono">CC-BY-4.0</span>)</strong>; cite the participating modeling groups, ESGF-NG dataset DOIs, and the CMIP7 overview paper (<a href="https://doi.org/10.5194/gmd-18-6671-2025" target="_blank" rel="noopener noreferrer">Dunne et al., 2025</a>). <strong>CMIP7 Area Explorer</strong> is open-source (<a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>) developed at IAG/USP and archived on Zenodo (<a href="https://doi.org/10.5281/zenodo.24599748" target="_blank" rel="noopener noreferrer"><span class="mono">10.5281/zenodo.24599748</span></a>); click <a href="#cite" onclick="openCiteModal(event)">How to Cite</a> in the footer to copy APA or BibTeX references.'
         ]
       ],
@@ -319,6 +321,31 @@
       btnCopyBibtex: "Copy BibTeX",
       btnZenodoDoi: "Zenodo DOI ↗",
       navQuickStart: "Quick Start",
+      navPreview: "Warming Preview",
+      prevTitle: "CMIP7 Projected Warming Preview (ΔT)",
+      prevSubtitle: 'Real CMIP7-AFT multi-model air temperature change (<span class="mono">tas_tavg-h2m-hxy-u</span>) relative to <span class="mono">1985–2014</span>.',
+      prevView2D: "2D Map",
+      prevView3D: "3D Globe",
+      prevSpin: "Spin",
+      prevPlay: "Play",
+      prevPause: "Pause",
+      prevScaleLabel: "ΔT (°C):",
+      prevOpacity: "Opacity",
+      prevSideTitle: "Regional Warming Summary",
+      prevModelsTitle: "Participating CMIP7-AFT Models",
+      prevKeepInMind: "Preview computed on a 3° grid from published CMIP7-AFT monthly runs (1985–2014 baseline). Download full-resolution subsets in Area Explorer for formal analysis.",
+      prevBtnDownload: "Download this region's CMIP7 data →",
+      prevHud2D: "Click country or drag box · Scroll to zoom (Shift+Drag pans)",
+      prevHud3D: "Drag to rotate · Scroll to zoom · Click country to select",
+      prevHudPoint: "Lat: {lat}°, Lon: {lon}° · ΔT: {dt}",
+      prevHudPointCountry: "Lat: {lat}°, Lon: {lon}° · {country} · ΔT: {dt} (click to select)",
+      prevYearLabel: "Year {yr} (11-yr mean)",
+      prevGlobalMean: "Global mean: {val}",
+      prevRangeMulti: "Inter-model range: {min} to {max} ({n} models)",
+      prevRangeSingle: "1 model currently published on ESGF-NG for this scenario ({model})",
+      prevMetaFoot: "Source: Live ESGF-NG CMIP7-AFT ({n} models · baseline 1985–2014 · reproducible via scripts/build_cmip7_preview.py).",
+      prevAttrib: "Real CMIP7-AFT ({n} models) · ESGF-NG",
+      prevToastLoaded: "Loaded {region} ({scen} · {window}) in Area Explorer.",
       step02QuickStartLink: "Not sure what to pick? Open Quick Start →",
       glossaryTip: "Tip: Hover or tap any dotted acronym or technical code across the portal for an instant explanation.",
       glossarySearchPlaceholder: "Search acronyms (e.g., STAC, CDO, ESM)...",
@@ -512,7 +539,12 @@
         helpExperiment: ["CMIP7 Experiment", "Choose historical for past baselines (1850–2021), esm-hist for emissions-driven carbon runs, or scen7-vl / scen7-m / scen7-h for very-low, medium, and high future emissions scenarios."],
         helpGrid: ["CMIP7 Grid Label", "MIP-DRS7 code identifying horizontal grid definitions (e.g., g110 for atmosphere/land, g126 for ocean). Leave on Any unless comparing models on one identical grid."],
         helpBranded: ["CMIP7 Branded Variable", "Self-describing CMIP7 code formatted as root_stat-level-grid-mask (for example, tas_tmax-h2m-hxy-u = daily max 2m air temp everywhere). Hover any code in the table to decode it."],
-        helpAreaStatus: ["Area Status Diagnostic", "Checks whether your Step 01 map box overlaps land, ocean, or polar zones so you know ahead of time if a masked variable (-sea or -lnd) will contain valid data."]
+        helpAreaStatus: ["Area Status Diagnostic", "Checks whether your Step 01 map box overlaps land, ocean, or polar zones so you know ahead of time if a masked variable (-sea or -lnd) will contain valid data."],
+        helpGridCells: ["1°×1° Grid Cells Estimate", "Approximate number of standard 1-degree (~110 km) climate model cells inside your bounding box. Very small boxes may only contain 1–2 raw global model cells."],
+        helpDeltaT: ["Temperature Anomaly (ΔT)", "Projected change in 2m air temperature (in °C) relative to each model's own 1985–2014 historical baseline, removing systematic model temperature biases."],
+        helpTimelapse: ["Single-Year Slider & Timelapse", "Each year (2025–2100) interpolates real CMIP7-AFT 11-year centered means (every 5 years) so you see the smooth climate trend without single-year ENSO weather flicker."],
+        helpModelSpread: ["Inter-Model Range (Uncertainty)", "Shows the spread from the coolest to the warmest participating CMIP7-AFT model over your box. Different climate models respond differently to the same emissions pathway."],
+        helpModelsList: ["CMIP7-AFT Ensemble Models", "Real monthly runs currently published on ESGF-NG with paired historical and ScenarioMIP outputs. Hover any model name below to see its institution and country."]
       },
       techTerms: {
         historical: ["CMIP7 Historical Baseline (1850–2021)", "Simulates past climate forced by observed greenhouse gases, aerosols, solar, and volcanic records. Essential reference period for calculating future climate changes."],
@@ -565,7 +597,13 @@
         zos: ["Sea Surface Height Above Geoid (Var ID)", "Ocean-masked (-sea) dynamic sea level height variable (full code: zos_tavg-u-hxy-sea)."],
         tos: ["Sea Surface Temperature (Var ID)", "Ocean-masked (-sea) sea surface temperature variable (full code: tos_tavg-u-hxy-sea)."],
         siconc: ["Sea-Ice Area Percentage (Var ID)", "Polar sea-ice concentration variable in % (full code: siconc_tavg-u-hxy-u)."],
-        fgco2: ["Ocean Surface CO2 Flux (Var ID)", "Ocean-masked (-sea) downward mass flux of CO2 into the ocean (full code: fgco2_tavg-u-hxy-sea)."]
+        fgco2: ["Ocean Surface CO2 Flux (Var ID)", "Ocean-masked (-sea) downward mass flux of CO2 into the ocean (full code: fgco2_tavg-u-hxy-sea)."],
+        "Natural Earth": ["Natural Earth Projection", "Compromise pseudocylindrical world projection designed to minimize distortion of both continental shapes and areas."],
+        Equirectangular: ["Equirectangular (Plate Carrée) Projection", "Simple straight-line latitude/longitude grid where bounding boxes align with horizontal and vertical screen edges."],
+        "ACCESS-ESM1-6": ["ACCESS-ESM1-6 (CSIRO · Australia)", "Australian Community Climate and Earth System Simulator v1.6 developed by CSIRO and the ACCESS Consortium."],
+        "CanESM6-0-MR": ["CanESM6-0-MR (CCCma · Canada)", "Canadian Earth System Model v6.0 (medium resolution) developed by Environment and Climate Change Canada."],
+        "UKCM2-0-LL": ["UKCM2-0-LL (UKNCSP · United Kingdom)", "UK Climate Model v2.0 (low-resolution atmosphere/ocean) developed by the UK Met Office and NERC."],
+        "UKESM1-3-LL": ["UKESM1-3-LL (UKNCSP · United Kingdom)", "UK Earth System Model v1.3 coupling physical climate with interactive biogeochemistry, aerosols, and land carbon."]
       },
       decoder: {
         roots: {
@@ -612,7 +650,7 @@
     pt: {
       htmlLang: "pt-BR",
       pageTitle: "CMIP7 Area Explorer · Portal ESGF-NG",
-      subtitle: "Filtre e baixe conjuntos de dados de projeções climáticas de última geração.",
+      subtitle: "Visualize, filtre e baixe dados de projeções climáticas de última geração.",
       navExplorer: "Explorador de Área",
       navGuides: "Guias",
       switchToDark: "Alternar para Modo Escuro",
@@ -656,7 +694,9 @@
       latMax: "Latitude (Máx.)",
       lonMin: "Longitude (Mín.)",
       lonMax: "Longitude (Máx.)",
-      lonInputTitle: "Aceita -180..180 ou 0..360",
+      latInputTitle: "Aceita -90..90 ou N/S (ex.: 90 S, 23,5°N)",
+      lonInputTitle: "Aceita -180..180, L/O/E/W (ex.: 45 O, 45 W) ou 0..360",
+      coordFormatHint: "Aceita -90, 90 S, 45 W/O ou 0–360",
       countrySearchPlaceholder: "Ir para país (ex.: Brasil, Espanha, Japão)...",
       noCountryMatch: "Nenhum país encontrado",
       eligibilityHeading: "Resumo de Elegibilidade Regional",
@@ -860,38 +900,38 @@
       faqs: [
         [
           "01",
-          "Este site recorta e baixa arquivos NetCDF diretamente no meu navegador?",
-          'Os servidores oficiais da ESGF-NG distribuem arquivos NetCDF4 globais (<span class="mono">_glb_</span>) que frequentemente variam de centenas de megabytes a vários gigabytes por simulação. Em vez de carregar matrizes gigantescas na memória do navegador, o <strong>CMIP7 Area Explorer</strong> consulta catálogos STAC da ESGF-NG em tempo real e gera um script Python reprodutível (<span class="mono">intake-esgf</span> + <span class="mono">xarray</span>) ou fluxo <span class="mono">wget</span> + <span class="mono">cdo sellonlatbox</span> para recortar e salvar sua área exata em sua máquina ou ambiente HPC.'
+          "Como seleciono um país, região ou área personalizada no mapa?",
+          'Você pode delimitar uma área de quatro maneiras: arraste uma caixa no mapa, dê <strong>duplo clique em qualquer país</strong> no Explorador de Área (ou clique simples na <strong>Prévia de Aquecimento</strong>), digite o nome de um país no campo <strong>Ir para país</strong> ou informe coordenadas exatas em <span class="mono">±180°</span>, <span class="mono">N/S/E/W</span> (ex.: <span class="mono">90 S</span>, <span class="mono">45 O</span>) ou <span class="mono">0–360°</span>.'
         ],
         [
           "02",
-          'Por que as variáveis do CMIP7 usam nomes como <span class="mono">tas_tavg-h2m-hxy-u</span> em vez de <span class="mono">Amon.tas</span> do CMIP6?',
-          'No padrão <strong>MIP-DRS7</strong>, o CMIP7 substitui nomes opacos de tabelas CMOR por <strong>variáveis padronizadas (branded)</strong> no formato <span class="mono">&lt;raiz&gt;_&lt;temporal&gt;-&lt;vertical&gt;-&lt;horizontal&gt;-&lt;máscara&gt;</span>. Por exemplo, temperatura máxima e mínima diária a 2 m compartilham a raiz física <span class="mono">tas</span> e são diferenciadas como <span class="mono">tas_tmax-h2m-hxy-u</span> e <span class="mono">tas_tmin-h2m-hxy-u</span>. O Passo 02 exibe a nova sintaxe CMIP7 lado a lado com o equivalente legado do CMIP6.'
+          "Não sei qual variável ou cenário CMIP7 baixar. Por onde devo começar?",
+          'Abra a aba <strong>Início Rápido</strong> e responda às três perguntas rápidas (tema climático, experiência e janela temporal) ou escolha um cartão em <strong>Explorar por Tema</strong>. Clicar em <strong>Carregar no Explorador</strong> preenche automaticamente variável, experimento e datas no Passo 02 mantendo sua caixa no mapa.'
         ],
         [
           "03",
-          'Como são tratadas longitudes <span class="mono">0°–360°</span> e áreas que cruzam o Meridiano de Greenwich (<span class="mono">0°</span>)?',
-          'Os campos de Longitude no Passo 01 aceitam implicitamente tanto <span class="mono">-180°..180°</span> quanto <span class="mono">0°..360°</span>. No Passo 03, o script Python verifica automaticamente <span class="mono">ds.lon.max() &gt; 180</span> em tempo de execução e normaliza as longitudes antes de chamar <span class="mono">ds.sel(...)</span>, funcionando automaticamente mesmo em áreas que cruzam <span class="mono">0°E</span> (como Europa, Mediterrâneo ou África Ocidental).'
+          "Como funciona a Prévia de Aquecimento e esses dados do CMIP7 são reais?",
+          'Sim. A <strong>Prévia de Aquecimento</strong> exibe variações reais da temperatura do ar multimodelos (<span class="mono">tas_tavg-h2m-hxy-u</span> em relação a <span class="mono">1985–2014</span>) calculadas a partir de rodadas CMIP7-AFT ao vivo na ESGF-NG. Você pode alternar entre <span class="mono">2030–2050</span> e <span class="mono">2070–2100</span>, deslizar ou reproduzir o timelapse <span class="mono">2025–2100</span>, alternar para o <strong>Globo 3D</strong>, dar zoom e clicar em <strong>Baixar dados CMIP7 desta região</strong>.'
         ],
         [
           "04",
-          'O que significam os avisos <span class="mono">⚠ Sem oceano na caixa</span> ou <span class="mono">⚠ Pouco/sem gelo marinho</span>?',
-          'Ao desenhar ou mover uma caixa no mapa 1:50m, o portal verifica a interseção espacial com continentes, oceanos e zonas polares (<span class="mono">|lat| ≥ 58°</span>). Se você selecionar uma caixa inteiramente continental (por exemplo, o interior da Amazônia), variáveis com máscara oceânica (<span class="mono">-sea</span>, como <span class="mono">tos</span> ou <span class="mono">fgco2</span>) conterão apenas valores ausentes (<span class="mono">NaN</span>). Esses avisos são informativos e não impedem você de consultar qualquer variável.'
+          "Como baixo um arquivo NetCDF recortado apenas para a minha região?",
+          'Os servidores oficiais da ESGF-NG hospedam apenas arquivos globais (<span class="mono">_glb_</span>) em NetCDF4. Para salvar somente sua área, clique em <strong>Baixar .py</strong> em <strong>Recorte Python ★</strong> no Passo 03 e execute localmente (<span class="mono">intake-esgf</span> + <span class="mono">xarray</span>). O script trata automaticamente longitudes <span class="mono">0..360</span>, grades oceânicas curvilíneas 2D (<span class="mono">ds.isel</span>) e calendários <span class="mono">360_day</span>.'
         ],
         [
           "05",
-          'Por que a consulta à ESGF-NG retornou <span class="mono">0 datasets encontrados</span> para determinada combinação?',
-          'As simulações do CMIP7 e do Assessment Fast Track (CMIP7-AFT) estão sendo publicadas progressivamente nos servidores STAC federados (<span class="mono">discovery.east.esgf.io</span> e <span class="mono">api.stac.esgf.ceda.ac.uk</span>). Se um cenário ou grade ainda não tiver resultados, deixe <span class="mono">grid_label</span> em <strong>Qualquer</strong>, teste experimentos centrais como <span class="mono">historical</span>, <span class="mono">esm-hist</span>, <span class="mono">piControl</span>, <span class="mono">scen7-vl</span> ou <span class="mono">scen7-h</span>, ou execute o script CLI <span class="mono">scripts/cmip7_check_area.py</span>.'
+          'O que significam siglas e códigos como <span class="mono">tas_tmax-h2m-hxy-u</span>, <span class="mono">scen7-m</span> ou <span class="mono">ds.isel</span>?',
+          'Passe o mouse ou toque em qualquer sigla sublinhada, código de variável CMIP7, cenário do ScenarioMIP, nome de modelo ou comando Python/CDO em qualquer lugar do site (incluindo tabelas e a caixa de código do Passo 03) para ver a explicação na hora, ou pesquise os 30 termos no <strong>Glossário</strong> abaixo.'
         ],
         [
           "06",
-          "Preciso de uma conta ESGF OpenID ou chave de API para usar o portal ou baixar arquivos?",
-          'Não é necessário cadastro nem chave de API para usar o CMIP7 Area Explorer ou baixar arquivos NetCDF públicos via HTTPS. O antigo ESGF OpenID foi descontinuado na ESGF-NG; caso utilize transferências em massa via Globus no <a href="https://metagrid.esgf-west.org/" target="_blank" rel="noopener noreferrer">ESGF MetaGrid</a>, o acesso é feito com SSO institucional ou GitHub.'
+          'Por que a busca retornou 0 datasets ou exibiu um aviso como <span class="mono">⚠ Sem oceano na caixa</span>?',
+          'Os avisos de área indicam antecipadamente quando uma variável mascarada (<span class="mono">-sea</span> ou <span class="mono">-lnd</span>) retornaria células vazias (<span class="mono">NaN</span>) na sua caixa. Se uma busca ao vivo na ESGF-NG retornar zero resultados, deixe <span class="mono">grid_label</span> em <strong>Qualquer</strong> e teste experimentos centrais (<span class="mono">historical</span>, <span class="mono">scen7-vl</span>, <span class="mono">scen7-h</span>), pois as simulações CMIP7-AFT seguem sendo publicadas progressivamente.'
         ],
         [
           "07",
-          'Como as camadas <span class="mono">Atlas</span> e <span class="mono">Satélite</span> ajudam na seleção da área?',
-          'Clique no ícone de <strong>Camadas</strong> abaixo dos botões de zoom (<span class="mono">+ / − / ⟲</span>) para alternar entre o <strong>Atlas Vetorial 1:50m</strong> offline e a camada <strong>Satélite</strong> (ESA Copernicus Sentinel-2 Cloudless), além de ativar ou desativar <strong>Fronteiras e Rótulos</strong> e a <strong>Grade Lat/Lon</strong>.'
+          "Preciso de conta, OpenID ou chave de API para usar o portal ou baixar arquivos?",
+          'Não é necessário cadastro nem chave de API para navegar, visualizar prévias ou baixar arquivos NetCDF públicos via HTTPS. O antigo ESGF OpenID foi descontinuado; você só precisa de SSO institucional ou GitHub se for transferir grandes conjuntos via Globus no <a href="https://metagrid.esgf-west.org/" target="_blank" rel="noopener noreferrer">ESGF MetaGrid</a>.'
         ],
         [
           "08",
@@ -910,6 +950,31 @@
       btnCopyBibtex: "Copiar BibTeX",
       btnZenodoDoi: "DOI no Zenodo ↗",
       navQuickStart: "Início Rápido",
+      navPreview: "Prévia de Aquecimento",
+      prevTitle: "Prévia de Aquecimento Projetado CMIP7 (ΔT)",
+      prevSubtitle: 'Variação real da temperatura do ar multimodelos CMIP7-AFT (<span class="mono">tas_tavg-h2m-hxy-u</span>) em relação a <span class="mono">1985–2014</span>.',
+      prevView2D: "Mapa 2D",
+      prevView3D: "Globo 3D",
+      prevSpin: "Girar",
+      prevPlay: "Reproduzir",
+      prevPause: "Pausar",
+      prevScaleLabel: "ΔT (°C):",
+      prevOpacity: "Opacidade",
+      prevSideTitle: "Resumo Regional de Aquecimento",
+      prevModelsTitle: "Modelos CMIP7-AFT Participantes",
+      prevKeepInMind: "Prévia calculada em grade de 3° a partir de rodadas mensais publicadas do CMIP7-AFT (base 1985–2014). Baixe recortes completos no Explorador de Área para análises formais.",
+      prevBtnDownload: "Baixar dados CMIP7 desta região →",
+      prevHud2D: "Clique num país ou arraste caixa · Roda dá zoom (Shift+Arrastar move)",
+      prevHud3D: "Arraste para girar · Roda dá zoom · Clique num país para selecionar",
+      prevHudPoint: "Lat: {lat}°, Lon: {lon}° · ΔT: {dt}",
+      prevHudPointCountry: "Lat: {lat}°, Lon: {lon}° · {country} · ΔT: {dt} (clique para selecionar)",
+      prevYearLabel: "Ano {yr} (média 11 anos)",
+      prevGlobalMean: "Média global: {val}",
+      prevRangeMulti: "Faixa entre modelos: {min} a {max} ({n} modelos)",
+      prevRangeSingle: "1 modelo publicado na ESGF-NG para este cenário ({model})",
+      prevMetaFoot: "Fonte: CMIP7-AFT ao vivo na ESGF-NG ({n} modelos · base 1985–2014 · reproduzível via scripts/build_cmip7_preview.py).",
+      prevAttrib: "CMIP7-AFT real ({n} modelos) · ESGF-NG",
+      prevToastLoaded: "Carregado {region} ({scen} · {window}) no Explorador de Área.",
       step02QuickStartLink: "Não sabe o que escolher? Abrir Início Rápido →",
       glossaryTip: "Dica: Passe o mouse ou toque em qualquer sigla ou código sublinhado no portal para ver a explicação na hora.",
       glossarySearchPlaceholder: "Buscar siglas (ex.: STAC, CDO, ESM)...",
@@ -1103,7 +1168,12 @@
         helpExperiment: ["Experimento CMIP7", "Escolha historical para referência passada (1850–2021), esm-hist para ciclo de carbono guiado por emissões, ou scen7-vl / scen7-m / scen7-h para cenários futuros muito baixo, médio e alto."],
         helpGrid: ["Rótulo de Grade CMIP7", "Código MIP-DRS7 que identifica a grade horizontal (ex.: g110 para atmosfera/terra, g126 para oceano). Deixe em Qualquer salvo se precisar de uma única grade."],
         helpBranded: ["Variável Padronizada CMIP7", "Código autodescritivo no formato raiz_estat-nivel-grade-mascara (ex.: tas_tmax-h2m-hxy-u = temp. máxima diária a 2 m global). Passe o mouse sobre qualquer código da tabela para decodificar."],
-        helpAreaStatus: ["Diagnóstico de Status na Área", "Verifica se sua caixa do Passo 01 cruza terra, oceano ou regiões polares para avisar antes do download se uma variável mascarada (-sea ou -lnd) terá dados válidos."]
+        helpAreaStatus: ["Diagnóstico de Status na Área", "Verifica se sua caixa do Passo 01 cruza terra, oceano ou regiões polares para avisar antes do download se uma variável mascarada (-sea ou -lnd) terá dados válidos."],
+        helpGridCells: ["Estimativa de Células 1°×1°", "Número aproximado de células padrão de 1 grau (~110 km) dentro da sua caixa. Caixas muito pequenas podem conter apenas 1 ou 2 células de um modelo global."],
+        helpDeltaT: ["Anomalia de Temperatura (ΔT)", "Variação projetada da temperatura do ar a 2 m (em °C) em relação à linha de base histórica 1985–2014 do próprio modelo, removendo vieses sistemáticos."],
+        helpTimelapse: ["Controle Anual e Timelapse", "Cada ano (2025–2100) interpola médias móveis reais de 11 anos do CMIP7-AFT (a cada 5 anos), exibindo a tendência climática suave sem ruído anual de El Niño."],
+        helpModelSpread: ["Faixa Entre Modelos (Incerteza)", "Mostra a amplitude do modelo mais ameno ao mais quente do CMIP7-AFT na sua caixa. Modelos distintos respondem de forma diferente às mesmas emissões."],
+        helpModelsList: ["Modelos do Ensemble CMIP7-AFT", "Rodadas mensais reais já publicadas na ESGF-NG com histórico e ScenarioMIP pareados. Passe o mouse sobre qualquer modelo abaixo para ver sua instituição."]
       },
       techTerms: {
         historical: ["Referência Histórica CMIP7 (1850–2021)", "Simula o clima passado forçado por gases de efeito estufa, aerossóis, atividade solar e vulcões observados. Base essencial para calcular anomalias futuras."],
@@ -1156,7 +1226,13 @@
         zos: ["Altura do Nível do Mar (ID da Variável)", "Variável oceânica (-sea) de altura dinâmica da superfície do mar acima do geoide (zos_tavg-u-hxy-sea)."],
         tos: ["Temperatura da Superfície do Mar (ID)", "Variável oceânica (-sea) de temperatura da superfície do mar (código completo: tos_tavg-u-hxy-sea)."],
         siconc: ["Percentual de Gelo Marinho (ID)", "Concentração de gelo marinho em % para altas latitudes (código completo: siconc_tavg-u-hxy-u)."],
-        fgco2: ["Fluxo Oceânico de CO2 (ID da Variável)", "Fluxo descendente de massa de CO2 para o oceano com máscara -sea (fgco2_tavg-u-hxy-sea)."]
+        fgco2: ["Fluxo Oceânico de CO2 (ID da Variável)", "Fluxo descendente de massa de CO2 para o oceano com máscara -sea (fgco2_tavg-u-hxy-sea)."],
+        "Natural Earth": ["Projeção Natural Earth", "Projeção mundial pseudocilíndrica equilibrada para reduzir distorções de forma e área dos continentes."],
+        Equirectangular: ["Projeção Equiretangular (Plate Carrée)", "Grade retilínea simples de latitude e longitude onde caixas geográficas formam retângulos perfeitos na tela."],
+        "ACCESS-ESM1-6": ["ACCESS-ESM1-6 (CSIRO · Austrália)", "Simulador Climático e do Sistema Terrestre Australiano v1.6 desenvolvido pelo CSIRO e Consórcio ACCESS."],
+        "CanESM6-0-MR": ["CanESM6-0-MR (CCCma · Canadá)", "Modelo do Sistema Terrestre Canadense v6.0 (resolução média) desenvolvido pela Environment and Climate Change Canada."],
+        "UKCM2-0-LL": ["UKCM2-0-LL (UKNCSP · Reino Unido)", "Modelo Climático do Reino Unido v2.0 desenvolvido pelo Met Office e NERC."],
+        "UKESM1-3-LL": ["UKESM1-3-LL (UKNCSP · Reino Unido)", "Modelo do Sistema Terrestre do Reino Unido v1.3 acoplando clima físico, biogeoquímica, aerossóis e carbono terrestre."]
       },
       decoder: {
         roots: {
@@ -1203,7 +1279,7 @@
     es: {
       htmlLang: "es",
       pageTitle: "CMIP7 Area Explorer · Portal ESGF-NG",
-      subtitle: "Filtra y descarga conjuntos de datos de proyecciones climáticas de última generación.",
+      subtitle: "Explora, filtra y descarga datos de proyecciones climáticas de última generación.",
       navExplorer: "Explorador de Áreas",
       navGuides: "Guías",
       switchToDark: "Cambiar a Modo Oscuro",
@@ -1247,7 +1323,9 @@
       latMax: "Latitud (Máx.)",
       lonMin: "Longitud (Mín.)",
       lonMax: "Longitud (Máx.)",
-      lonInputTitle: "Acepta -180..180 o 0..360",
+      latInputTitle: "Acepta -90..90 o N/S (ej.: 90 S, 23,5°N)",
+      lonInputTitle: "Acepta -180..180, E/W/O (ej.: 45 O, 45 W) o 0..360",
+      coordFormatHint: "Acepta -90, 90 S, 45 W/O o 0–360",
       countrySearchPlaceholder: "Ir a un país (ej.: Brasil, España, Japón)...",
       noCountryMatch: "No se encontró ningún país",
       eligibilityHeading: "Resumen de Elegibilidad Regional",
@@ -1451,38 +1529,38 @@
       faqs: [
         [
           "01",
-          "¿Este sitio recorta y descarga archivos NetCDF directamente dentro de mi navegador?",
-          'Los servidores oficiales de ESGF-NG distribuyen archivos NetCDF4 globales (<span class="mono">_glb_</span>) que suelen ocupar desde cientos de megabytes hasta varios gigabytes por simulación. En lugar de cargar matrices gigantes en la memoria del navegador, <strong>CMIP7 Area Explorer</strong> consulta catálogos STAC de ESGF-NG en tiempo real y genera un script Python reproducible (<span class="mono">intake-esgf</span> + <span class="mono">xarray</span>) o flujo <span class="mono">wget</span> + <span class="mono">cdo sellonlatbox</span> que recorta y guarda tu área exacta en tu equipo o entorno HPC.'
+          "¿Cómo selecciono un país, región o área personalizada en el mapa?",
+          'Puedes delimitar un área de cuatro formas: arrastra una caja en el mapa, haz <strong>doble clic en cualquier país</strong> en Explorador de Áreas (o un solo clic en <strong>Vista de Calentamiento</strong>), escribe un país en <strong>Ir a un país</strong> o ingresa límites exactos en <span class="mono">±180°</span>, <span class="mono">N/S/E/W</span> (ej.: <span class="mono">90 S</span>, <span class="mono">45 O</span>) o <span class="mono">0–360°</span>.'
         ],
         [
           "02",
-          '¿Por qué las variables de CMIP7 tienen nombres como <span class="mono">tas_tavg-h2m-hxy-u</span> en lugar de <span class="mono">Amon.tas</span> de CMIP6?',
-          'Bajo el estándar <strong>MIP-DRS7</strong>, CMIP7 reemplaza los nombres opacos de tablas CMOR por <strong>variables estandarizadas (branded)</strong> con el formato <span class="mono">&lt;raíz&gt;_&lt;temporal&gt;-&lt;vertical&gt;-&lt;horizontal&gt;-&lt;máscara&gt;</span>. Por ejemplo, las temperaturas máxima y mínima diarias a 2 m comparten la raíz física <span class="mono">tas</span> y se distinguen como <span class="mono">tas_tmax-h2m-hxy-u</span> y <span class="mono">tas_tmin-h2m-hxy-u</span>. El Paso 02 muestra la nueva sintaxis CMIP7 junto con su equivalente heredado de CMIP6.'
+          "No sé qué variable o escenario CMIP7 descargar. ¿Por dónde debería empezar?",
+          'Abre la pestaña <strong>Inicio Rápido</strong> y responde tres preguntas rápidas (tema climático, experiencia y ventana temporal) o elige una tarjeta en <strong>Explorar por Tema</strong>. Al pulsar <strong>Cargar en Explorador</strong> se precargan variable, experimento y fechas en el Paso 02 manteniendo tu caja en el mapa.'
         ],
         [
           "03",
-          '¿Cómo se manejan las longitudes <span class="mono">0°–360°</span> y las áreas que cruzan el Meridiano de Greenwich (<span class="mono">0°</span>)?',
-          'Los campos de Longitud del Paso 01 aceptan implícitamente tanto <span class="mono">-180°..180°</span> como <span class="mono">0°..360°</span>. En el Paso 03, el script Python comprueba automáticamente <span class="mono">ds.lon.max() &gt; 180</span> en tiempo de ejecución y normaliza las longitudes antes de llamar a <span class="mono">ds.sel(...)</span>, funcionando sin ajustes manuales incluso en áreas que cruzan <span class="mono">0°E</span> (como Europa, el Mediterráneo o África Occidental).'
+          "¿Cómo funciona la Vista de Calentamiento y son datos reales de CMIP7?",
+          'Sí. <strong>Vista de Calentamiento</strong> muestra cambios reales de temperatura del aire multimodelo (<span class="mono">tas_tavg-h2m-hxy-u</span> respecto a <span class="mono">1985–2014</span>) calculados a partir de corridas CMIP7-AFT en vivo en ESGF-NG. Puedes cambiar entre <span class="mono">2030–2050</span> y <span class="mono">2070–2100</span>, deslizar o reproducir el timelapse <span class="mono">2025–2100</span>, cambiar al <strong>Globo 3D</strong>, hacer zoom y pulsar <strong>Descargar datos CMIP7 de esta región</strong>.'
         ],
         [
           "04",
-          '¿Qué significan los avisos <span class="mono">⚠ Sin océano en la caja</span> o <span class="mono">⚠ Poco/sin hielo marino</span>?',
-          'Al dibujar o mover una caja en el mapa 1:50m, el portal evalúa la intersección espacial con polígonos terrestres, océanos y zonas polares (<span class="mono">|lat| ≥ 58°</span>). Si seleccionas una caja continental interior (por ejemplo, la Amazonia central), las variables con máscara oceánica (<span class="mono">-sea</span>, como <span class="mono">tos</span> o <span class="mono">fgco2</span>) solo contendrán valores faltantes (<span class="mono">NaN</span>). Estos avisos son diagnósticos orientativos y aún puedes consultar cualquier variable.'
+          "¿Cómo descargo un archivo NetCDF recortado únicamente a mi región seleccionada?",
+          'Los servidores oficiales de ESGF-NG solo alojan archivos globales (<span class="mono">_glb_</span>) en NetCDF4. Para guardar solo tu área, haz clic en <strong>Descargar .py</strong> en <strong>Recorte Python ★</strong> en el Paso 03 y ejecútalo localmente (<span class="mono">intake-esgf</span> + <span class="mono">xarray</span>). El script maneja automáticamente longitudes <span class="mono">0..360</span>, grillas oceánicas curvilíneas 2D (<span class="mono">ds.isel</span>) y calendarios <span class="mono">360_day</span>.'
         ],
         [
           "05",
-          '¿Por qué una consulta a ESGF-NG devolvió <span class="mono">0 datasets encontrados</span> para una combinación específica?',
-          'Las simulaciones de CMIP7 y Assessment Fast Track (CMIP7-AFT) se publican progresivamente en los servidores STAC federados (<span class="mono">discovery.east.esgf.io</span> y <span class="mono">api.stac.esgf.ceda.ac.uk</span>). Si un escenario o etiqueta de grilla aún no tiene resultados, deja <span class="mono">grid_label</span> en <strong>Cualquier</strong>, prueba experimentos centrales como <span class="mono">historical</span>, <span class="mono">esm-hist</span>, <span class="mono">piControl</span>, <span class="mono">scen7-vl</span> o <span class="mono">scen7-h</span>, o ejecuta el script CLI <span class="mono">scripts/cmip7_check_area.py</span>.'
+          '¿Qué significan siglas y códigos como <span class="mono">tas_tmax-h2m-hxy-u</span>, <span class="mono">scen7-m</span> o <span class="mono">ds.isel</span>?',
+          'Pasa el cursor o toca cualquier sigla subrayada, código de variable CMIP7, escenario ScenarioMIP, nombre de modelo o comando Python/CDO en cualquier parte del sitio (incluidas las tablas y la caja de código del Paso 03) para ver una explicación al instante, o busca los 30 términos en el <strong>Glosario</strong> de abajo.'
         ],
         [
           "06",
-          "¿Necesito una cuenta ESGF OpenID o clave API para usar este portal o descargar archivos?",
-          'No se requiere clave API ni inicio de sesión para usar CMIP7 Area Explorer ni para descargar archivos NetCDF públicos por HTTPS. El antiguo ESGF OpenID fue retirado en ESGF-NG; si más adelante utilizas transferencias masivas como Globus en <a href="https://metagrid.esgf-west.org/" target="_blank" rel="noopener noreferrer">ESGF MetaGrid</a>, el acceso utiliza SSO institucional o GitHub.'
+          '¿Por qué una búsqueda devolvió 0 datasets o mostró un aviso como <span class="mono">⚠ Sin océano en la caja</span>?',
+          'Los avisos de área advierten antes de descargar cuando una variable con máscara (<span class="mono">-sea</span> o <span class="mono">-lnd</span>) devolvería celdas vacías (<span class="mono">NaN</span>) en tu caja. Si una consulta en vivo a ESGF-NG devuelve cero resultados, deja <span class="mono">grid_label</span> en <strong>Cualquier</strong> y prueba experimentos centrales (<span class="mono">historical</span>, <span class="mono">scen7-vl</span>, <span class="mono">scen7-h</span>), ya que CMIP7-AFT sigue publicándose progresivamente.'
         ],
         [
           "07",
-          '¿Cómo ayudan las vistas de mapa <span class="mono">Atlas</span> y <span class="mono">Satélite</span> en la selección de áreas?',
-          'Haz clic en el icono de <strong>Capas</strong> debajo de los botones de zoom (<span class="mono">+ / − / ⟲</span>) para alternar entre el <strong>Atlas Vectorial 1:50m</strong> sin conexión y la vista <strong>Satélite</strong> (ESA Copernicus Sentinel-2 Cloudless), y activar o desactivar <strong>Fronteras y Etiquetas</strong> o la <strong>Cuadrícula Lat/Lon</strong>.'
+          "¿Necesito una cuenta, OpenID o clave API para usar este portal o descargar archivos?",
+          'No se requiere cuenta ni clave API para explorar, ver vistas previas o descargar archivos NetCDF públicos por HTTPS. El antiguo ESGF OpenID fue retirado; solo necesitas SSO institucional o GitHub si utilizas transferencias masivas por Globus en <a href="https://metagrid.esgf-west.org/" target="_blank" rel="noopener noreferrer">ESGF MetaGrid</a>.'
         ],
         [
           "08",
@@ -1501,6 +1579,31 @@
       btnCopyBibtex: "Copiar BibTeX",
       btnZenodoDoi: "DOI en Zenodo ↗",
       navQuickStart: "Inicio Rápido",
+      navPreview: "Vista de Calentamiento",
+      prevTitle: "Vista Previa de Calentamiento CMIP7 (ΔT)",
+      prevSubtitle: 'Cambio real de temperatura del aire multimodelo CMIP7-AFT (<span class="mono">tas_tavg-h2m-hxy-u</span>) respecto a <span class="mono">1985–2014</span>.',
+      prevView2D: "Mapa 2D",
+      prevView3D: "Globo 3D",
+      prevSpin: "Girar",
+      prevPlay: "Reproducir",
+      prevPause: "Pausar",
+      prevScaleLabel: "ΔT (°C):",
+      prevOpacity: "Opacidad",
+      prevSideTitle: "Resumen Regional de Calentamiento",
+      prevModelsTitle: "Modelos CMIP7-AFT Participantes",
+      prevKeepInMind: "Vista calculada en grilla de 3° a partir de corridas mensuales publicadas de CMIP7-AFT (base 1985–2014). Descarga recortes completos en Explorador de Áreas para análisis formales.",
+      prevBtnDownload: "Descargar datos CMIP7 de esta región →",
+      prevHud2D: "Clic en país o arrastra caja · Rueda hace zoom (Shift+Arrastrar mueve)",
+      prevHud3D: "Arrastra para girar · Rueda hace zoom · Clic en país para seleccionar",
+      prevHudPoint: "Lat: {lat}°, Lon: {lon}° · ΔT: {dt}",
+      prevHudPointCountry: "Lat: {lat}°, Lon: {lon}° · {country} · ΔT: {dt} (clic para seleccionar)",
+      prevYearLabel: "Año {yr} (media 11 años)",
+      prevGlobalMean: "Media global: {val}",
+      prevRangeMulti: "Rango entre modelos: {min} a {max} ({n} modelos)",
+      prevRangeSingle: "1 modelo publicado en ESGF-NG para este escenario ({model})",
+      prevMetaFoot: "Fuente: CMIP7-AFT en vivo en ESGF-NG ({n} modelos · base 1985–2014 · reproducible vía scripts/build_cmip7_preview.py).",
+      prevAttrib: "CMIP7-AFT real ({n} modelos) · ESGF-NG",
+      prevToastLoaded: "Cargado {region} ({scen} · {window}) en Explorador de Áreas.",
       step02QuickStartLink: "¿No sabes qué elegir? Abrir Inicio Rápido →",
       glossaryTip: "Consejo: Pasa el cursor o toca cualquier sigla o código subrayado en el portal para ver su explicación al instante.",
       glossarySearchPlaceholder: "Buscar siglas (ej.: STAC, CDO, ESM)...",
@@ -1694,7 +1797,12 @@
         helpExperiment: ["Experimento CMIP7", "Elige historical para referencia pasada (1850–2021), esm-hist para ciclo de carbono guiado por emisiones, o scen7-vl / scen7-m / scen7-h para escenarios futuros muy bajo, medio y alto."],
         helpGrid: ["Etiqueta de Grilla CMIP7", "Código MIP-DRS7 que identifica la grilla horizontal (ej.: g110 para atmósfera/tierra, g126 para océano). Déjalo en Cualquier salvo que compares una única grilla."],
         helpBranded: ["Variable Estandarizada CMIP7", "Código autodescriptivo con formato raiz_estad-nivel-grilla-mascara (ej.: tas_tmax-h2m-hxy-u = temp. máxima diaria a 2 m global). Pasa el cursor sobre cualquier código de la tabla para decodificarlo."],
-        helpAreaStatus: ["Diagnóstico de Estado en el Área", "Comprueba si tu caja del Paso 01 cubre tierra, océano o zonas polares para avisar antes de descargar si una variable con máscara (-sea o -lnd) tendrá datos válidos."]
+        helpAreaStatus: ["Diagnóstico de Estado en el Área", "Comprueba si tu caja del Paso 01 cubre tierra, océano o zonas polares para avisar antes de descargar si una variable con máscara (-sea o -lnd) tendrá datos válidos."],
+        helpGridCells: ["Estimación de Celdas 1°×1°", "Número aproximado de celdas estándar de 1 grado (~110 km) dentro de tu caja. Cajas muy pequeñas pueden contener solo 1 o 2 celdas de un modelo global."],
+        helpDeltaT: ["Anomalía de Temperatura (ΔT)", "Cambio proyectado de temperatura del aire a 2 m (en °C) respecto a la línea base histórica 1985–2014 del propio modelo, eliminando sesgos sistemáticos."],
+        helpTimelapse: ["Control Anual y Timelapse", "Cada año (2025–2100) interpola promedios móviles reales de 11 años de CMIP7-AFT (cada 5 años), mostrando la tendencia climática suave sin ruido interanual de ENSO."],
+        helpModelSpread: ["Rango Entre Modelos (Incertidumbre)", "Muestra el rango desde el modelo más moderado al más cálido de CMIP7-AFT sobre tu caja. Distintos modelos responden diferente ante las mismas emisiones."],
+        helpModelsList: ["Modelos del Ensamble CMIP7-AFT", "Corridas mensuales reales publicadas en ESGF-NG con histórico y ScenarioMIP emparejados. Pasa el cursor sobre cualquier modelo para ver su institución."]
       },
       techTerms: {
         historical: ["Referencia Histórica CMIP7 (1850–2021)", "Simula el clima pasado forzado por gases de efecto invernadero, aerosoles, radiación solar y volcanes observados. Base clave para calcular anomalías futuras."],
@@ -1747,7 +1855,13 @@
         zos: ["Altura del Nivel del Mar (ID de Variable)", "Variable oceánica (-sea) de altura dinámica de la superficie del mar sobre el geoide (zos_tavg-u-hxy-sea)."],
         tos: ["Temperatura Superficial del Mar (ID)", "Variable oceánica (-sea) de temperatura superficial del mar (código completo: tos_tavg-u-hxy-sea)."],
         siconc: ["Porcentaje de Hielo Marino (ID)", "Concentración de hielo marino en % para altas latitudes (código completo: siconc_tavg-u-hxy-u)."],
-        fgco2: ["Flujo Oceánico de CO2 (ID de Variable)", "Flujo descendente de masa de CO2 hacia el océano con máscara -sea (fgco2_tavg-u-hxy-sea)."]
+        fgco2: ["Flujo Oceánico de CO2 (ID de Variable)", "Flujo descendente de masa de CO2 hacia el océano con máscara -sea (fgco2_tavg-u-hxy-sea)."],
+        "Natural Earth": ["Proyección Natural Earth", "Proyección mundial pseudocilíndrica equilibrada para minimizar distorsiones de forma y área continental."],
+        Equirectangular: ["Proyección Equirrectangular (Plate Carrée)", "Cuadrícula recta de latitud y longitud donde las cajas geográficas forman rectángulos exactos en pantalla."],
+        "ACCESS-ESM1-6": ["ACCESS-ESM1-6 (CSIRO · Australia)", "Simulador Climático y del Sistema Terrestre Australiano v1.6 desarrollado por CSIRO y el Consorcio ACCESS."],
+        "CanESM6-0-MR": ["CanESM6-0-MR (CCCma · Canadá)", "Modelo del Sistema Terrestre Canadiense v6.0 (resolución media) desarrollado por Environment and Climate Change Canada."],
+        "UKCM2-0-LL": ["UKCM2-0-LL (UKNCSP · Reino Unido)", "Modelo Climático del Reino Unido v2.0 desarrollado por la Met Office británica y NERC."],
+        "UKESM1-3-LL": ["UKESM1-3-LL (UKNCSP · Reino Unido)", "Modelo del Sistema Terrestre del Reino Unido v1.3 acoplando clima físico, biogeoquímica, aerosoles y carbono terrestre."]
       },
       decoder: {
         roots: {

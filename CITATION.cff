@@ -10,10 +10,12 @@ authors:
 repository-code: "https://github.com/mgpcamargo/cmip7-area-explorer"
 url: "https://mgpcamargo.github.io/cmip7-area-explorer/"
 abstract: >-
-  Open-source interactive cartographic web application and CLI utility to delimit
-  geographic bounding boxes, diagnose eligible CMIP7 realms and branded variables
-  (MIP-DRS7), query live ESGF-NG STAC catalogs, inspect NetCDF holdings, and
-  generate reproducible regional subsetting scripts using intake-esgf, xarray, and CDO.
+  Open-source interactive cartographic web application and CLI utility to preview
+  real CMIP7-AFT projected warming (2D map, 3D globe, and 2025-2100 timelapse),
+  delimit geographic bounding boxes in ±180°, N/S/E/W, or 0-360° coordinates,
+  diagnose eligible CMIP7 realms and branded variables (MIP-DRS7), query live
+  ESGF-NG STAC catalogs, inspect NetCDF holdings, and generate reproducible
+  regional subsetting scripts using intake-esgf, xarray, and CDO.
 keywords:
   - CMIP7
   - ESGF-NG
@@ -25,5 +27,5 @@ keywords:
   - cartography
 license: MIT
 doi: "10.5281/zenodo.24599748"
-version: "1.3.0"
+version: "1.3.1"
 date-released: "2026-12-09"

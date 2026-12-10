@@ -61,6 +61,7 @@
     latMax: 13,
     lonMin: -82,
     lonMax: -34,
+    coordFormat: "signed", // "signed" (±180°) | "cardinal" (N/S/E/W) | "lon360" (0–360°)
     regionName: "South America",
     regionTrimmed: false,
     projection: "naturalEarth",
@@ -73,6 +74,19 @@
     qsGoal: "heat",
     qsRole: "planner",
     qsTime: "late",
+    previewView: "2d",
+    previewScenario: "scen7-h",
+    previewWindow: "late",
+    previewMode: "window", // "window" (standard multi-decade avg) | "year" (single-year slider)
+    previewYear: 2085,
+    previewPlaying: false,
+    previewSpeed: 1,
+    previewSpin: false,
+    previewZoom: 1,
+    previewPanX: 0,
+    previewPanY: 0,
+    previewGlobeLon: -58,
+    previewGlobeLat: -18,
     toolMode: "draw",
     zoom: 1,
     panX: 0,
@@ -114,12 +128,14 @@
     const rawHash = (location.hash || "").replace(/^#/, "").trim().toLowerCase();
     if (rawHash === "guides" || rawHash === "faq" || rawHash === "guidelines") return "guides";
     if (rawHash === "quickstart" || rawHash === "quick-start" || rawHash === "start") return "quickstart";
+    if (rawHash === "preview" || rawHash === "warming" || rawHash === "climate-preview") return "preview";
     if (rawHash === "explorer") return "explorer";
     const hashTab = new URLSearchParams(rawHash).get("tab");
     const queryTab = new URLSearchParams(location.search || "").get("tab");
     const tab = (hashTab || queryTab || "").toLowerCase();
     if (tab === "guides" || tab === "faq" || tab === "guidelines") return "guides";
     if (tab === "quickstart" || tab === "quick-start" || tab === "start") return "quickstart";
+    if (tab === "preview" || tab === "warming" || tab === "climate-preview") return "preview";
     return "explorer";
   }
 
@@ -382,14 +398,14 @@
 
     const realmsEl = document.getElementById("diag-realms");
     const badges = [
-      { name: "atmos (u)", ok: true },
-      { name: "land (lnd)", ok: hasLand },
-      { name: "ocean (sea)", ok: hasOcean },
-      { name: "ocnBgchem (sea)", ok: hasOcean },
-      { name: "seaIce", ok: hasOcean && hasPolar }
+      { key: "atmos", name: "atmos (u)", ok: true },
+      { key: "land", name: "land (lnd)", ok: hasLand },
+      { key: "ocean", name: "ocean (sea)", ok: hasOcean },
+      { key: "ocnBgchem", name: "ocnBgchem (sea)", ok: hasOcean },
+      { key: "seaIce", name: "seaIce", ok: hasOcean && hasPolar }
     ];
     realmsEl.innerHTML = badges.map(b =>
-      `<span class="pill ${b.ok ? "" : "disabled"}">${b.name}</span>`
+      `<span class="pill ${b.ok ? "" : "disabled"}" tabindex="0" data-gloss-term="${b.key}">${b.name}</span>`
     ).join("");
 
     const twoPathTitle = document.getElementById("two-path-title");
@@ -1121,11 +1137,71 @@
   }
 
   // --- Controls & Code Generation ---
+  function parseCoordInput(raw, axis) {
+    if (raw === null || raw === undefined) return NaN;
+    const s = String(raw).trim().replace(/,/g, ".").replace(/[\u2212\u2013\u2014]/g, "-");
+    if (!s) return NaN;
+    const re = /^([+-]?)\s*([NSEWOL])?\s*(\d+(?:\.\d+)?)\s*(?:[°d]\s*(?:(\d+(?:\.\d+)?)\s*(?:['’m]\s*(?:(\d+(?:\.\d+)?)\s*(?:["”s])?)?)?)?)?\s*([NSEWOL])?$/i;
+    const m = s.match(re);
+    if (!m) return NaN;
+    const signStr = m[1];
+    const leadDir = (m[2] || "").toUpperCase();
+    const trailDir = (m[6] || "").toUpperCase();
+    if (leadDir && trailDir) return NaN;
+    const dir = leadDir || trailDir;
+    const deg = parseFloat(m[3]);
+    const min = m[4] ? parseFloat(m[4]) : 0;
+    const sec = m[5] ? parseFloat(m[5]) : 0;
+    if (Number.isNaN(deg) || Number.isNaN(min) || Number.isNaN(sec)) return NaN;
+    const mag = deg + min / 60 + sec / 3600;
+    if (axis === "lat") {
+      if (dir && dir !== "N" && dir !== "S") return NaN;
+      const val = dir === "S" ? -mag : (dir === "N" ? mag : (signStr === "-" ? -mag : mag));
+      return Math.max(-90, Math.min(90, Math.round(val * 1000) / 1000));
+    }
+    if (dir && dir !== "E" && dir !== "W" && dir !== "O" && dir !== "L") return NaN;
+    const isWest = dir === "W" || dir === "O";
+    const isEast = dir === "E" || dir === "L";
+    const val = isWest ? -Math.min(180, mag) : (isEast ? mag : (signStr === "-" ? -mag : mag));
+    return Math.max(-180, Math.min(360, Math.round(val * 1000) / 1000));
+  }
+
+  function toLon360Pair(lonMin, lonMax) {
+    if (lonMin <= -179.999 && lonMax >= 179.999) return [0, 360];
+    const w = lonMin < 0 ? lonMin + 360 : lonMin;
+    const e = lonMax < 0 ? lonMax + 360 : (lonMax === 0 && lonMin < 0 ? 360 : lonMax);
+    return [Math.round(w * 1000) / 1000, Math.round(e * 1000) / 1000];
+  }
+
+  function formatCoordDisplay(val, axis, fmt) {
+    const clean = Math.round(val * 1000) / 1000;
+    if (fmt === "cardinal") {
+      if (clean === 0) return "0°";
+      const hemi = axis === "lat" ? (clean < 0 ? "S" : "N") : (clean < 0 ? "W" : "E");
+      return `${Math.abs(clean)}°${hemi}`;
+    }
+    return String(clean);
+  }
+
+  function setCoordFormat(fmt) {
+    state.coordFormat = (fmt === "cardinal" || fmt === "lon360") ? fmt : "signed";
+    try { localStorage.setItem("cmip7_coord_format", state.coordFormat); } catch (_) {}
+    syncInputs();
+    renderPreviewPanel();
+  }
+
   function syncInputs() {
-    document.getElementById("input-lat-min").value = state.latMin;
-    document.getElementById("input-lat-max").value = state.latMax;
-    document.getElementById("input-lon-min").value = state.lonMin;
-    document.getElementById("input-lon-max").value = state.lonMax;
+    const fmt = state.coordFormat || "signed";
+    const [dispLonMin, dispLonMax] = fmt === "lon360"
+      ? toLon360Pair(state.lonMin, state.lonMax)
+      : [state.lonMin, state.lonMax];
+    document.getElementById("input-lat-min").value = formatCoordDisplay(state.latMin, "lat", fmt);
+    document.getElementById("input-lat-max").value = formatCoordDisplay(state.latMax, "lat", fmt);
+    document.getElementById("input-lon-min").value = formatCoordDisplay(dispLonMin, "lon", fmt === "lon360" ? "signed" : fmt);
+    document.getElementById("input-lon-max").value = formatCoordDisplay(dispLonMax, "lon", fmt === "lon360" ? "signed" : fmt);
+    document.getElementById("coord-fmt-signed")?.classList.toggle("active", fmt === "signed");
+    document.getElementById("coord-fmt-cardinal")?.classList.toggle("active", fmt === "cardinal");
+    document.getElementById("coord-fmt-lon360")?.classList.toggle("active", fmt === "lon360");
   }
 
   function normalizeLonPair(rawMin, rawMax) {
@@ -1144,11 +1220,14 @@
   }
 
   function onManualCoordChange() {
-    const la1 = parseFloat(document.getElementById("input-lat-min").value);
-    const la2 = parseFloat(document.getElementById("input-lat-max").value);
-    const lo1 = parseFloat(document.getElementById("input-lon-min").value);
-    const lo2 = parseFloat(document.getElementById("input-lon-max").value);
-    if (Number.isNaN(la1) || Number.isNaN(la2) || Number.isNaN(lo1) || Number.isNaN(lo2)) return;
+    const la1 = parseCoordInput(document.getElementById("input-lat-min").value, "lat");
+    const la2 = parseCoordInput(document.getElementById("input-lat-max").value, "lat");
+    const lo1 = parseCoordInput(document.getElementById("input-lon-min").value, "lon");
+    const lo2 = parseCoordInput(document.getElementById("input-lon-max").value, "lon");
+    if (Number.isNaN(la1) || Number.isNaN(la2) || Number.isNaN(lo1) || Number.isNaN(lo2)) {
+      syncInputs();
+      return;
+    }
     state.latMin = Math.max(-90, Math.min(90, Math.min(la1, la2)));
     state.latMax = Math.max(-90, Math.min(90, Math.max(la1, la2)));
     const [normLonMin, normLonMax] = normalizeLonPair(lo1, lo2);
@@ -2051,14 +2130,23 @@ esgpull download
     let target = "explorer";
     if (tab === "guides" || tab === "guidelines" || tab === "faq") target = "guides";
     else if (tab === "quickstart" || tab === "quick-start" || tab === "start") target = "quickstart";
-    ["explorer", "quickstart", "guides"].forEach(k => {
+    else if (tab === "preview" || tab === "warming" || tab === "climate-preview") target = "preview";
+    ["explorer", "quickstart", "preview", "guides"].forEach(k => {
       const panel = document.getElementById("panel-" + k);
       const btn = document.getElementById("tab-btn-" + k);
       if (panel) panel.classList.toggle("hidden", k !== target);
       if (btn) btn.classList.toggle("active", k === target);
     });
     hideGlossPopover();
+    if (target !== "preview") {
+      stopPreviewPlayback();
+      stopPreviewSpin();
+    }
     if (target === "explorer") drawMap();
+    else if (target === "preview") {
+      centerPreviewGlobeOnBox(false);
+      renderPreviewPanel();
+    }
   }
 
   function toggleAllFaq(openState) {
@@ -2167,6 +2255,10 @@ esgpull download
     } catch (_) {}
     syncThemeButtonLabel();
     drawMap();
+    const prevPanel = document.getElementById("panel-preview");
+    if (prevPanel && !prevPanel.classList.contains("hidden")) {
+      drawPreviewMap();
+    }
   }
 
   function copyWithFeedback(text, btn, defaultLabel, copiedLabel) {
@@ -2522,7 +2614,7 @@ esgpull download
     if (e.target.closest("[data-gloss-term], [data-help-key]")) hideGlossPopover();
   });
   document.addEventListener("click", (e) => {
-    const helpBtn = e.target.closest("[data-help-key]");
+    const helpBtn = e.target.closest(".field-qmark[data-help-key]");
     if (helpBtn) {
       e.preventDefault();
       e.stopPropagation();
@@ -2784,6 +2876,1156 @@ esgpull download
     }
   }
 
+  // --- Climate Preview Tab (Real CMIP7-AFT ΔT + Fixed 3D Globe) ---
+  const previewCanvas = document.getElementById("preview-map");
+  const pctx = previewCanvas ? previewCanvas.getContext("2d") : null;
+  let prevOffCanvas = null;
+  let prevOffCtx = null;
+  let prevImgData = null;
+  let prevInteract = { dragging: false, mode: null, lastX: 0, lastY: 0, downX: 0, downY: 0, startLon: 0, startLat: 0 };
+  let prevGlideAnim = null;
+  let prevSpinAnim = null;
+  let prevPlayTimer = null;
+  const decodedGridCache = new Map();
+  let interpMapBuf = null;
+
+  function warmingRgb(dt) {
+    const stops = [
+      [-1.5, [29, 78, 216]],
+      [-0.4, [96, 165, 250]],
+      [0.0, [244, 247, 251]],
+      [0.8, [254, 240, 138]],
+      [1.8, [250, 204, 21]],
+      [3.0, [249, 115, 22]],
+      [4.5, [220, 38, 38]],
+      [6.2, [153, 27, 27]],
+      [8.2, [69, 10, 10]]
+    ];
+    if (dt <= stops[0][0]) return stops[0][1];
+    if (dt >= stops[stops.length - 1][0]) return stops[stops.length - 1][1];
+    for (let i = 0; i < stops.length - 1; i++) {
+      const [v0, c0] = stops[i];
+      const [v1, c1] = stops[i + 1];
+      if (dt >= v0 && dt <= v1) {
+        const f = (dt - v0) / (v1 - v0);
+        return [
+          Math.round(c0[0] + (c1[0] - c0[0]) * f),
+          Math.round(c0[1] + (c1[1] - c0[1]) * f),
+          Math.round(c0[2] + (c1[2] - c0[2]) * f)
+        ];
+      }
+    }
+    return stops[stops.length - 1][1];
+  }
+
+  function formatSignedDt(val) {
+    if (!Number.isFinite(val)) return "—";
+    const sign = val >= 0 ? "+" : "−";
+    return `${sign}${Math.abs(val).toFixed(1)}\u00A0°C`;
+  }
+
+  function getPreviewPayload() {
+    return window.CMIP7_WARMING_PREVIEW || null;
+  }
+
+  function decodePreviewGrid(b64, meta) {
+    if (!b64 || typeof b64 !== "string") return null;
+    if (decodedGridCache.has(b64)) return decodedGridCache.get(b64);
+    const bin = atob(b64);
+    const n = bin.length;
+    const out = new Float32Array(n);
+    const offset = (meta && typeof meta.offset === "number") ? meta.offset : -5.0;
+    const scale = (meta && typeof meta.scale === "number") ? meta.scale : 0.1;
+    for (let i = 0; i < n; i++) {
+      out[i] = offset + bin.charCodeAt(i) * scale;
+    }
+    decodedGridCache.set(b64, out);
+    return out;
+  }
+
+  function blendFloatArrays(a, b, t, scratchBuf) {
+    if (!a && !b) return null;
+    const src = a || b;
+    const n = src.length;
+    const out = (scratchBuf && scratchBuf !== a && scratchBuf !== b && scratchBuf.length === n)
+      ? scratchBuf
+      : new Float32Array(n);
+    if (!b || t <= 0) {
+      out.set(a);
+      return out;
+    }
+    if (!a || t >= 1) {
+      out.set(b);
+      return out;
+    }
+    const omt = 1 - t;
+    for (let i = 0; i < n; i++) {
+      out[i] = a[i] * omt + b[i] * t;
+    }
+    return out;
+  }
+
+  function getActivePreviewData() {
+    const data = getPreviewPayload();
+    if (!data || !data.scenarios) return null;
+    const scenObj = data.scenarios[state.previewScenario];
+    if (!scenObj) return null;
+    const meta = data.meta;
+
+    if (state.previewMode === "year" && scenObj.timeline && scenObj.timeline.frames && scenObj.timeline.frames.length) {
+      const years = meta.timelineYears || [];
+      const frames = scenObj.timeline.frames;
+      const gMeans = scenObj.timeline.globalMeans || [];
+      const yr = Math.max(years[0], Math.min(years[years.length - 1], state.previewYear));
+
+      let i0 = 0;
+      let i1 = 0;
+      let t = 0;
+      for (let i = 0; i < years.length - 1; i++) {
+        if (yr >= years[i] && yr <= years[i + 1]) {
+          i0 = i;
+          i1 = i + 1;
+          t = (yr - years[i]) / (years[i + 1] - years[i]);
+          break;
+        }
+      }
+      if (yr >= years[years.length - 1]) {
+        i0 = i1 = years.length - 1;
+        t = 0;
+      }
+
+      const f0 = decodePreviewGrid(frames[i0], meta);
+      const f1 = decodePreviewGrid(frames[i1], meta);
+      interpMapBuf = blendFloatArrays(f0, f1, t, interpMapBuf);
+      const gm = (gMeans[i0] || 0) * (1 - t) + (gMeans[i1] || 0) * t;
+
+      const perModel = {};
+      const pmMap = scenObj.timeline.perModel || {};
+      Object.keys(pmMap).forEach(mid => {
+        const arr = pmMap[mid];
+        if (!Array.isArray(arr) || !arr.length) return;
+        const m0 = decodePreviewGrid(arr[i0], meta);
+        const m1 = decodePreviewGrid(arr[i1], meta);
+        perModel[mid] = blendFloatArrays(m0, m1, t, null);
+      });
+
+      return {
+        mean: interpMapBuf,
+        globalMean: gm,
+        perModel,
+        label: tr("prevYearLabel", { yr: Math.round(yr) }),
+        shortBadge: String(Math.round(yr)),
+        models: scenObj.models || [],
+        gridMeta: meta.grid,
+        modelGridMeta: meta.modelGrid
+      };
+    }
+
+    const winObj = scenObj.windows && scenObj.windows[state.previewWindow];
+    if (!winObj || !winObj.mean) return null;
+    const mean = decodePreviewGrid(winObj.mean, meta);
+    const perModel = {};
+    const pm = winObj.perModel || {};
+    Object.keys(pm).forEach(mid => {
+      perModel[mid] = decodePreviewGrid(pm[mid], meta);
+    });
+    const lbl = winObj.label || (state.previewWindow === "near" ? "2030–2050" : "2070–2100");
+    return {
+      mean,
+      globalMean: winObj.globalMean,
+      perModel,
+      label: lbl,
+      shortBadge: lbl,
+      models: scenObj.models || [],
+      gridMeta: meta.grid,
+      modelGridMeta: meta.modelGrid
+    };
+  }
+
+  function samplePreviewGrid(flatDegC, gridMeta, lon, lat) {
+    if (!flatDegC || !flatDegC.length || !gridMeta) return NaN;
+    const { lonStart, latStart, step, nLon, nLat } = gridMeta;
+    let wrappedLon = ((lon + 180) % 360 + 360) % 360 - 180;
+    let fx = (wrappedLon - lonStart) / step;
+    if (fx < 0) fx += nLon;
+    const x0 = Math.floor(fx) % nLon;
+    const x1 = (x0 + 1) % nLon;
+    const tx = fx - Math.floor(fx);
+
+    const fy = Math.max(0, Math.min(nLat - 1.0001, (lat - latStart) / step));
+    const y0 = Math.floor(fy);
+    const y1 = Math.min(nLat - 1, y0 + 1);
+    const ty = fy - y0;
+
+    const v00 = flatDegC[y0 * nLon + x0];
+    const v10 = flatDegC[y0 * nLon + x1];
+    const v01 = flatDegC[y1 * nLon + x0];
+    const v11 = flatDegC[y1 * nLon + x1];
+    const top = v00 + (v10 - v00) * tx;
+    const bot = v01 + (v11 - v01) * tx;
+    return top + (bot - top) * ty;
+  }
+
+  function computeRegionalMeanDt(flatDegC, gridMeta, lonMin, latMin, lonMax, latMax) {
+    if (!flatDegC || !flatDegC.length || !gridMeta) return NaN;
+    const toRad = Math.PI / 180;
+    const nLatSamples = Math.max(4, Math.min(28, Math.ceil((latMax - latMin) / 2.5)));
+    const nLonSamples = Math.max(4, Math.min(36, Math.ceil((lonMax - lonMin) / 2.5)));
+    let sumW = 0;
+    let sumV = 0;
+    for (let i = 0; i < nLatSamples; i++) {
+      const lat = latMin + ((i + 0.5) / nLatSamples) * (latMax - latMin);
+      const w = Math.max(0.02, Math.cos(lat * toRad));
+      for (let j = 0; j < nLonSamples; j++) {
+        const lon = lonMin + ((j + 0.5) / nLonSamples) * (lonMax - lonMin);
+        const val = samplePreviewGrid(flatDegC, gridMeta, lon, lat);
+        if (Number.isFinite(val)) {
+          sumV += val * w;
+          sumW += w;
+        }
+      }
+    }
+    return sumW > 0 ? sumV / sumW : NaN;
+  }
+
+  function centerPreviewGlobeOnBox(animate) {
+    const tLon = (state.lonMin + state.lonMax) / 2;
+    const tLat = Math.max(-78, Math.min(78, (state.latMin + state.latMax) / 2));
+    if (!animate) {
+      if (prevGlideAnim) { cancelAnimationFrame(prevGlideAnim); prevGlideAnim = null; }
+      state.previewGlobeLon = tLon;
+      state.previewGlobeLat = tLat;
+      return;
+    }
+    if (prevGlideAnim) cancelAnimationFrame(prevGlideAnim);
+    function stepGlide() {
+      let dLon = tLon - state.previewGlobeLon;
+      if (dLon > 180) dLon -= 360;
+      if (dLon < -180) dLon += 360;
+      const dLat = tLat - state.previewGlobeLat;
+      state.previewGlobeLon = ((state.previewGlobeLon + dLon * 0.22 + 540) % 360) - 180;
+      state.previewGlobeLat += dLat * 0.22;
+      drawPreviewMap();
+      if (Math.abs(dLon) > 0.35 || Math.abs(dLat) > 0.35) {
+        prevGlideAnim = requestAnimationFrame(stepGlide);
+      } else {
+        state.previewGlobeLon = tLon;
+        state.previewGlobeLat = tLat;
+        prevGlideAnim = null;
+        drawPreviewMap();
+      }
+    }
+    prevGlideAnim = requestAnimationFrame(stepGlide);
+  }
+
+  function clampPreviewPan(W, H) {
+    if (state.previewZoom <= 1.001) {
+      state.previewZoom = 1;
+      state.previewPanX = 0;
+      state.previewPanY = 0;
+      return;
+    }
+    const maxX = (W / 2) * (state.previewZoom - 1);
+    const maxY = (H / 2) * (state.previewZoom - 1);
+    state.previewPanX = Math.max(-maxX, Math.min(maxX, state.previewPanX));
+    state.previewPanY = Math.max(-maxY, Math.min(maxY, state.previewPanY));
+  }
+
+  function getPreviewGlobeRadius(W, H) {
+    const z3d = Math.max(1, Math.min(3.2, state.previewZoom));
+    return Math.min(W, H) * 0.44 * z3d;
+  }
+
+  function previewZoomAt(factor, anchorSx, anchorSy) {
+    if (!previewCanvas) return;
+    const W = previewCanvas.width;
+    const H = previewCanvas.height;
+    const maxZ = state.previewView === "3d" ? 3.2 : 6;
+    const newZ = Math.max(1, Math.min(maxZ, state.previewZoom * factor));
+    if (Math.abs(newZ - state.previewZoom) < 1e-4) return;
+    if (state.previewView === "2d") {
+      const scale = newZ / state.previewZoom;
+      const ax = Number.isFinite(anchorSx) ? anchorSx : W / 2;
+      const ay = Number.isFinite(anchorSy) ? anchorSy : H / 2;
+      state.previewPanX = ax - W / 2 - (ax - W / 2 - state.previewPanX) * scale;
+      state.previewPanY = ay - H / 2 - (ay - H / 2 - state.previewPanY) * scale;
+    }
+    state.previewZoom = newZ;
+    clampPreviewPan(W, H);
+    drawPreviewMap();
+  }
+
+  function previewZoomStep(dir) {
+    previewZoomAt(dir > 0 ? 1.35 : 1 / 1.35);
+  }
+
+  function previewResetView() {
+    state.previewZoom = 1;
+    state.previewPanX = 0;
+    state.previewPanY = 0;
+    if (state.previewView === "3d") {
+      centerPreviewGlobeOnBox(true);
+    } else {
+      drawPreviewMap();
+    }
+  }
+
+  function projPreviewNE(lon, lat, W, H, pad) {
+    const usableW = W - pad * 2;
+    const usableH = H - pad * 2;
+    const [nx, ny] = neForward(lon, lat);
+    const bx = W / 2 + nx * (usableW / 2);
+    const by = H / 2 - ny * (usableH / 2);
+    return [
+      (bx - W / 2) * state.previewZoom + W / 2 + state.previewPanX,
+      (by - H / 2) * state.previewZoom + H / 2 + state.previewPanY
+    ];
+  }
+
+  function unprojPreviewNE(sx, sy, W, H, pad) {
+    const bx = (sx - W / 2 - state.previewPanX) / state.previewZoom + W / 2;
+    const by = (sy - H / 2 - state.previewPanY) / state.previewZoom + H / 2;
+    const usableW = W - pad * 2;
+    const usableH = H - pad * 2;
+    const nx = (bx - W / 2) / (usableW / 2);
+    const ny = -(by - H / 2) / (usableH / 2);
+    if (Math.abs(ny) > 1) return null;
+    const x = nx * NE_MAX_X;
+    const y = ny * NE_MAX_Y;
+    let phi = y;
+    for (let i = 0; i < 10; i++) {
+      const p2 = phi * phi, p4 = p2 * p2;
+      const f = phi * (B0 + p2 * (B1 + p4 * (B2 + p2 * (B3 + p2 * B4)))) - y;
+      const df = B0 + p2 * (3 * B1 + p4 * (7 * B2 + p2 * (9 * B3 + 11 * p2 * B4)));
+      phi -= f / df;
+      if (Math.abs(f) < 1e-8) break;
+    }
+    const p2 = phi * phi, p4 = p2 * p2;
+    const lam = x / (A0 + p2 * (A1 + p2 * (A2 + p4 * (A3 + p2 * A4))));
+    if (Math.abs(lam) > Math.PI + 1e-4) return null;
+    return { lon: (lam * 180) / Math.PI, lat: (phi * 180) / Math.PI };
+  }
+
+  function projPreviewOrtho(lon, lat, lon0, lat0, cx, cy, R) {
+    const toRad = Math.PI / 180;
+    const lam = lon * toRad, phi = lat * toRad;
+    const lam0 = lon0 * toRad, phi0 = lat0 * toRad;
+    const cosPhi = Math.cos(phi), sinPhi = Math.sin(phi);
+    const cosPhi0 = Math.cos(phi0), sinPhi0 = Math.sin(phi0);
+    const dLam = lam - lam0;
+    const cosC = sinPhi0 * sinPhi + cosPhi0 * cosPhi * Math.cos(dLam);
+    return [
+      cx + R * cosPhi * Math.sin(dLam),
+      cy - R * (cosPhi0 * sinPhi - sinPhi0 * cosPhi * Math.cos(dLam)),
+      cosC
+    ];
+  }
+
+  function unprojPreviewOrtho(sx, sy, lon0, lat0, cx, cy, R) {
+    const nx = (sx - cx) / R;
+    const ny = (cy - sy) / R;
+    const rho2 = nx * nx + ny * ny;
+    if (rho2 > 1) return null;
+    const rho = Math.sqrt(rho2);
+    const cosC = Math.sqrt(Math.max(0, 1 - rho2));
+    const sinC = rho;
+    const toRad = Math.PI / 180;
+    const lam0 = lon0 * toRad;
+    const phi0 = lat0 * toRad;
+    const sinPhi0 = Math.sin(phi0);
+    const cosPhi0 = Math.cos(phi0);
+    const phi = rho < 1e-6 ? phi0 : Math.asin(Math.max(-1, Math.min(1, cosC * sinPhi0 + (ny * sinC * cosPhi0) / rho)));
+    const lam = lam0 + Math.atan2(nx * sinC, rho * cosPhi0 * cosC - ny * sinPhi0 * sinC);
+    return {
+      lon: (((lam * 180) / Math.PI + 540) % 360) - 180,
+      lat: (phi * 180) / Math.PI
+    };
+  }
+
+  function drawPreviewMap(precomputedActive) {
+    if (!previewCanvas || !pctx) return;
+    const active = precomputedActive || getActivePreviewData();
+    const W = previewCanvas.width;
+    const H = previewCanvas.height;
+    const isLight = document.documentElement.classList.contains("light");
+    const opEl = document.getElementById("preview-opacity");
+    const opacity = opEl ? Number(opEl.value) / 100 : 0.9;
+
+    const meanGrid = active && active.mean;
+    const gridMeta = active && active.gridMeta;
+
+    pctx.clearRect(0, 0, W, H);
+    pctx.fillStyle = isLight ? "#eaf0f8" : "#040c26";
+    pctx.fillRect(0, 0, W, H);
+
+    const offW = 480;
+    const offH = 250;
+    if (!prevOffCanvas) {
+      prevOffCanvas = document.createElement("canvas");
+      prevOffCanvas.width = offW;
+      prevOffCanvas.height = offH;
+      prevOffCtx = prevOffCanvas.getContext("2d");
+      prevImgData = prevOffCtx.createImageData(offW, offH);
+    }
+    const buf = prevImgData.data;
+    buf.fill(0);
+
+    const alphaByte = Math.round(opacity * 255);
+    const baseOcean = isLight ? [219, 232, 248] : [8, 22, 58];
+
+    if (state.previewView === "2d") {
+      clampPreviewPan(W, H);
+      const padFull = 20;
+      const pad = padFull * (offW / W);
+      const usableW = offW - pad * 2;
+      const usableH = offH - pad * 2;
+      const z = state.previewZoom;
+      const panXOff = state.previewPanX * (offW / W);
+      const panYOff = state.previewPanY * (offH / H);
+
+      for (let py = 0; py < offH; py++) {
+        const ny = -(py + 0.5 - offH / 2 - panYOff) / (z * (usableH / 2));
+        if (Math.abs(ny) > 1) continue;
+        // Solve phi once per scanline for blazing speed even when zoomed!
+        const yVal = ny * NE_MAX_Y;
+        let phi = yVal;
+        for (let k = 0; k < 8; k++) {
+          const p2 = phi * phi, p4 = p2 * p2;
+          const f = phi * (B0 + p2 * (B1 + p4 * (B2 + p2 * (B3 + p2 * B4)))) - yVal;
+          const df = B0 + p2 * (3 * B1 + p4 * (7 * B2 + p2 * (9 * B3 + 11 * p2 * B4)));
+          phi -= f / df;
+          if (Math.abs(f) < 1e-7) break;
+        }
+        const p2 = phi * phi, p4 = p2 * p2;
+        const xFactor = A0 + p2 * (A1 + p2 * (A2 + p4 * (A3 + p2 * A4)));
+        const lat = (phi * 180) / Math.PI;
+
+        for (let px = 0; px < offW; px++) {
+          const nx = (px + 0.5 - offW / 2 - panXOff) / (z * (usableW / 2));
+          const lam = (nx * NE_MAX_X) / xFactor;
+          if (Math.abs(lam) > Math.PI) continue;
+          const lon = (lam * 180) / Math.PI;
+          const idx = (py * offW + px) * 4;
+          if (meanGrid && meanGrid.length) {
+            const dt = samplePreviewGrid(meanGrid, gridMeta, lon, lat);
+            const [r, g, b] = warmingRgb(dt);
+            buf[idx] = Math.round(baseOcean[0] * (1 - opacity) + r * opacity);
+            buf[idx + 1] = Math.round(baseOcean[1] * (1 - opacity) + g * opacity);
+            buf[idx + 2] = Math.round(baseOcean[2] * (1 - opacity) + b * opacity);
+            buf[idx + 3] = 255;
+          } else {
+            buf[idx] = baseOcean[0]; buf[idx + 1] = baseOcean[1]; buf[idx + 2] = baseOcean[2]; buf[idx + 3] = 255;
+          }
+        }
+      }
+
+      prevOffCtx.putImageData(prevImgData, 0, 0);
+      pctx.save();
+      pctx.imageSmoothingEnabled = true;
+      pctx.drawImage(prevOffCanvas, 0, 0, W, H);
+      pctx.restore();
+
+      // Subtle 30° major graticule
+      pctx.strokeStyle = isLight ? "rgba(15,23,42,0.16)" : "rgba(255,255,255,0.16)";
+      pctx.lineWidth = 0.7;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        pctx.beginPath();
+        for (let lon = -180; lon <= 180; lon += 10) {
+          const [x, y] = projPreviewNE(lon, lat, W, H, padFull);
+          if (lon === -180) pctx.moveTo(x, y); else pctx.lineTo(x, y);
+        }
+        pctx.stroke();
+      }
+      for (let lon = -150; lon <= 150; lon += 30) {
+        pctx.beginPath();
+        for (let lat = -85; lat <= 85; lat += 5) {
+          const [x, y] = projPreviewNE(lon, lat, W, H, padFull);
+          if (lat === -85) pctx.moveTo(x, y); else pctx.lineTo(x, y);
+        }
+        pctx.stroke();
+      }
+
+      // Crisp 1:50m Coastlines & Borders
+      pctx.strokeStyle = isLight ? "rgba(15, 23, 42, 0.78)" : "rgba(248, 250, 252, 0.8)";
+      pctx.lineWidth = z > 2 ? 1.15 : 0.9;
+      for (const c of WORLD.countries) {
+        for (const poly of c.g) {
+          const ring = poly[0];
+          if (!ring || ring.length < 3) continue;
+          pctx.beginPath();
+          for (let i = 0; i < ring.length; i++) {
+            const [x, y] = projPreviewNE(ring[i][0], ring[i][1], W, H, padFull);
+            if (i === 0) pctx.moveTo(x, y); else pctx.lineTo(x, y);
+          }
+          pctx.closePath();
+          pctx.stroke();
+        }
+      }
+
+      // Outer Natural Earth silhouette frame
+      pctx.strokeStyle = isLight ? "rgba(15,23,42,0.4)" : "rgba(51,214,238,0.4)";
+      pctx.lineWidth = 1.2;
+      pctx.beginPath();
+      for (let lat = -90; lat <= 90; lat += 4) {
+        const [x, y] = projPreviewNE(-180, lat, W, H, padFull);
+        if (lat === -90) pctx.moveTo(x, y); else pctx.lineTo(x, y);
+      }
+      for (let lat = 90; lat >= -90; lat -= 4) {
+        const [x, y] = projPreviewNE(180, lat, W, H, padFull);
+        pctx.lineTo(x, y);
+      }
+      pctx.closePath();
+      pctx.stroke();
+
+      // Active Study Box (for Global selection, highlight outer rim cleanly without white veil)
+      const isGlobalBox = state.lonMin <= -179 && state.lonMax >= 179 && state.latMin <= -89 && state.latMax >= 89;
+      pctx.save();
+      pctx.beginPath();
+      const sLon = Math.max(1, (state.lonMax - state.lonMin) / 24);
+      const sLat = Math.max(1, (state.latMax - state.latMin) / 24);
+      for (let x = state.lonMin; x <= state.lonMax; x += sLon) {
+        const [px, py] = projPreviewNE(x, state.latMax, W, H, padFull);
+        if (x === state.lonMin) pctx.moveTo(px, py); else pctx.lineTo(px, py);
+      }
+      for (let y = state.latMax; y >= state.latMin; y -= sLat) {
+        const [px, py] = projPreviewNE(state.lonMax, y, W, H, padFull);
+        pctx.lineTo(px, py);
+      }
+      for (let x = state.lonMax; x >= state.lonMin; x -= sLon) {
+        const [px, py] = projPreviewNE(x, state.latMin, W, H, padFull);
+        pctx.lineTo(px, py);
+      }
+      for (let y = state.latMin; y <= state.latMax; y += sLat) {
+        const [px, py] = projPreviewNE(state.lonMin, y, W, H, padFull);
+        pctx.lineTo(px, py);
+      }
+      pctx.closePath();
+      if (!isGlobalBox) {
+        pctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+        pctx.fill();
+      }
+      pctx.strokeStyle = isLight ? "#030b33" : "#ffffff";
+      pctx.lineWidth = isGlobalBox ? 2.6 : 3.2;
+      pctx.stroke();
+      pctx.strokeStyle = "#ffc21a";
+      pctx.lineWidth = 1.6;
+      pctx.stroke();
+      pctx.restore();
+    } else {
+      // FIXED HIGH-CONTRAST 3D ORTHOGRAPHIC GLOBE (Zoomable radius, opt-in spin!)
+      const cxOff = offW / 2;
+      const cyOff = offH / 2;
+      const rOff = getPreviewGlobeRadius(offW, offH);
+      const toRad = Math.PI / 180;
+      const lam0 = state.previewGlobeLon * toRad;
+      const phi0 = state.previewGlobeLat * toRad;
+      const sinPhi0 = Math.sin(phi0);
+      const cosPhi0 = Math.cos(phi0);
+
+      for (let py = 0; py < offH; py++) {
+        const ny = (cyOff - (py + 0.5)) / rOff;
+        const ny2 = ny * ny;
+        if (ny2 > 1) continue;
+        for (let px = 0; px < offW; px++) {
+          const nx = ((px + 0.5) - cxOff) / rOff;
+          const rho2 = nx * nx + ny2;
+          if (rho2 > 1) continue;
+          const rho = Math.sqrt(rho2);
+          const cosC = Math.sqrt(Math.max(0, 1 - rho2));
+          const sinC = rho;
+          const phi = rho < 1e-6 ? phi0 : Math.asin(Math.max(-1, Math.min(1, cosC * sinPhi0 + (ny * sinC * cosPhi0) / rho)));
+          const lam = lam0 + Math.atan2(nx * sinC, rho * cosPhi0 * cosC - ny * sinPhi0 * sinC);
+          const lat = (phi * 180) / Math.PI;
+          const lon = (((lam * 180) / Math.PI + 540) % 360) - 180;
+
+          const idx = (py * offW + px) * 4;
+          // Subtle spherical depth lighting without washing out colors!
+          const shade = 0.84 + 0.16 * cosC;
+          if (meanGrid && meanGrid.length) {
+            const dt = samplePreviewGrid(meanGrid, gridMeta, lon, lat);
+            const [r, g, b] = warmingRgb(dt);
+            const mr = baseOcean[0] * (1 - opacity) + r * opacity;
+            const mg = baseOcean[1] * (1 - opacity) + g * opacity;
+            const mb = baseOcean[2] * (1 - opacity) + b * opacity;
+            buf[idx] = Math.round(mr * shade);
+            buf[idx + 1] = Math.round(mg * shade);
+            buf[idx + 2] = Math.round(mb * shade);
+            buf[idx + 3] = 255;
+          } else {
+            buf[idx] = Math.round(baseOcean[0] * shade);
+            buf[idx + 1] = Math.round(baseOcean[1] * shade);
+            buf[idx + 2] = Math.round(baseOcean[2] * shade);
+            buf[idx + 3] = 255;
+          }
+        }
+      }
+
+      const cx = W / 2;
+      const cy = H / 2;
+      const R = getPreviewGlobeRadius(W, H);
+
+      // Subtle atmospheric backdrop ring
+      const halo = pctx.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.1);
+      halo.addColorStop(0, isLight ? "rgba(10,36,102,0.18)" : "rgba(51,214,238,0.28)");
+      halo.addColorStop(1, "rgba(51,214,238,0)");
+      pctx.fillStyle = halo;
+      pctx.beginPath();
+      pctx.arc(cx, cy, R * 1.1, 0, Math.PI * 2);
+      pctx.fill();
+
+      prevOffCtx.putImageData(prevImgData, 0, 0);
+      pctx.save();
+      pctx.beginPath();
+      pctx.arc(cx, cy, R, 0, Math.PI * 2);
+      pctx.clip();
+      pctx.imageSmoothingEnabled = true;
+      pctx.drawImage(prevOffCanvas, 0, 0, W, H);
+
+      // Subtle 30° spherical graticule
+      pctx.strokeStyle = isLight ? "rgba(15,23,42,0.16)" : "rgba(255,255,255,0.18)";
+      pctx.lineWidth = 0.7;
+      for (let lat = -60; lat <= 60; lat += 30) {
+        pctx.beginPath();
+        let started = false;
+        for (let lon = -180; lon <= 180; lon += 6) {
+          const [x, y, vis] = projPreviewOrtho(lon, lat, state.previewGlobeLon, state.previewGlobeLat, cx, cy, R);
+          if (vis > 0) { if (!started) { pctx.moveTo(x, y); started = true; } else pctx.lineTo(x, y); }
+          else started = false;
+        }
+        pctx.stroke();
+      }
+      for (let lon = -180; lon < 180; lon += 30) {
+        pctx.beginPath();
+        let started = false;
+        for (let lat = -84; lat <= 84; lat += 6) {
+          const [x, y, vis] = projPreviewOrtho(lon, lat, state.previewGlobeLon, state.previewGlobeLat, cx, cy, R);
+          if (vis > 0) { if (!started) { pctx.moveTo(x, y); started = true; } else pctx.lineTo(x, y); }
+          else started = false;
+        }
+        pctx.stroke();
+      }
+
+      // Crisp 1:50m Real Coastlines on 3D Sphere (stepped lightly for 60fps drag)
+      pctx.strokeStyle = isLight ? "rgba(15, 23, 42, 0.8)" : "rgba(248, 250, 252, 0.82)";
+      pctx.lineWidth = state.previewZoom > 1.8 ? 1.15 : 0.95;
+      for (const c of WORLD.countries) {
+        // Quick hemisphere visibility test on country centroid
+        const cLon = (c.b[0] + c.b[2]) / 2;
+        const cLat = (c.b[1] + c.b[3]) / 2;
+        const [, , cVis] = projPreviewOrtho(cLon, cLat, state.previewGlobeLon, state.previewGlobeLat, cx, cy, R);
+        const span = Math.max(c.b[2] - c.b[0], c.b[3] - c.b[1]);
+        if (cVis < -0.35 && span < 40) continue;
+        for (const poly of c.g) {
+          const ring = poly[0];
+          if (!ring || ring.length < 3) continue;
+          const stride = state.previewZoom > 1.8 ? 1 : (ring.length > 160 ? 3 : (ring.length > 60 ? 2 : 1));
+          pctx.beginPath();
+          let started = false;
+          for (let i = 0; i < ring.length; i += stride) {
+            const [x, y, vis] = projPreviewOrtho(ring[i][0], ring[i][1], state.previewGlobeLon, state.previewGlobeLat, cx, cy, R);
+            if (vis > -0.02) {
+              if (!started) { pctx.moveTo(x, y); started = true; } else pctx.lineTo(x, y);
+            } else started = false;
+          }
+          pctx.stroke();
+        }
+      }
+
+      // Active Study Box wrapped cleanly onto 3D sphere (for Global, highlight sphere rim instead of ±180° seam)
+      const isGlobalBox3D = state.lonMin <= -179 && state.lonMax >= 179 && state.latMin <= -89 && state.latMax >= 89;
+      if (!isGlobalBox3D) {
+        const boxPts = [];
+        const bStepLon = Math.max(2, (state.lonMax - state.lonMin) / 28);
+        const bStepLat = Math.max(2, (state.latMax - state.latMin) / 28);
+        for (let x = state.lonMin; x <= state.lonMax; x += bStepLon) boxPts.push([x, state.latMax]);
+        for (let y = state.latMax; y >= state.latMin; y -= bStepLat) boxPts.push([state.lonMax, y]);
+        for (let x = state.lonMax; x >= state.lonMin; x -= bStepLon) boxPts.push([x, state.latMin]);
+        for (let y = state.latMin; y <= state.latMax; y += bStepLat) boxPts.push([state.lonMin, y]);
+        boxPts.push([state.lonMin, state.latMax]);
+
+        pctx.beginPath();
+        let bStarted = false;
+        for (const [bx, by] of boxPts) {
+          const [px, py, vis] = projPreviewOrtho(bx, by, state.previewGlobeLon, state.previewGlobeLat, cx, cy, R);
+          if (vis > 0) { if (!bStarted) { pctx.moveTo(px, py); bStarted = true; } else pctx.lineTo(px, py); }
+          else bStarted = false;
+        }
+        pctx.strokeStyle = isLight ? "#030b33" : "#ffffff";
+        pctx.lineWidth = 3.4;
+        pctx.stroke();
+        pctx.strokeStyle = "#ffc21a";
+        pctx.lineWidth = 1.7;
+        pctx.stroke();
+      }
+      pctx.restore();
+
+      // Clean outer sphere rim (gold highlight when Global is selected)
+      pctx.strokeStyle = isGlobalBox3D ? "#ffc21a" : (isLight ? "rgba(10,36,102,0.55)" : "rgba(51,214,238,0.65)");
+      pctx.lineWidth = isGlobalBox3D ? 2.2 : 1.5;
+      pctx.beginPath();
+      pctx.arc(cx, cy, R, 0, Math.PI * 2);
+      pctx.stroke();
+    }
+  }
+
+  function renderPreviewPanel() {
+    const wrap = document.querySelector(".preview-map-wrap");
+    if (wrap) wrap.classList.toggle("mode-3d", state.previewView === "3d");
+
+    document.getElementById("prev-view-2d")?.classList.toggle("active", state.previewView === "2d");
+    document.getElementById("prev-view-3d")?.classList.toggle("active", state.previewView === "3d");
+    document.getElementById("prev-scen-vl")?.classList.toggle("active", state.previewScenario === "scen7-vl");
+    document.getElementById("prev-scen-m")?.classList.toggle("active", state.previewScenario === "scen7-m");
+    document.getElementById("prev-scen-h")?.classList.toggle("active", state.previewScenario === "scen7-h");
+    document.getElementById("prev-win-near")?.classList.toggle("active", state.previewMode === "window" && state.previewWindow === "near");
+    document.getElementById("prev-win-late")?.classList.toggle("active", state.previewMode === "window" && state.previewWindow === "late");
+
+    const spinWrap = document.getElementById("prev-spin-wrap");
+    if (spinWrap) spinWrap.classList.toggle("hidden", state.previewView !== "3d");
+    const spinChk = document.getElementById("prev-spin-chk");
+    if (spinChk) spinChk.checked = state.previewSpin;
+
+    const playIcon = document.getElementById("prev-play-icon");
+    const playLabel = document.getElementById("prev-play-label");
+    if (playIcon) playIcon.textContent = state.previewPlaying ? "⏸" : "▶";
+    if (playLabel) playLabel.textContent = state.previewPlaying ? tr("prevPause") : tr("prevPlay");
+    const speedBtn = document.getElementById("prev-speed-btn");
+    if (speedBtn) speedBtn.textContent = `${state.previewSpeed}×`;
+
+    const sliderEl = document.getElementById("prev-year-slider");
+    if (sliderEl) {
+      sliderEl.value = state.previewMode === "year"
+        ? String(state.previewYear)
+        : (state.previewWindow === "near" ? "2040" : "2085");
+    }
+
+    const hud = document.getElementById("preview-hud");
+    if (hud && !prevInteract.dragging) hud.textContent = state.previewView === "3d" ? tr("prevHud3D") : tr("prevHud2D");
+
+    const active = getActivePreviewData();
+    drawPreviewMap(active);
+    const pill = document.getElementById("prev-region-pill");
+    if (pill) pill.textContent = trRegion(state.regionName);
+
+    const coordsEl = document.getElementById("prev-stat-coords");
+    if (coordsEl) {
+      const fmt = state.coordFormat || "signed";
+      if (fmt === "cardinal") {
+        coordsEl.textContent = `[${formatCoordDisplay(state.latMin, "lat", "cardinal")}..${formatCoordDisplay(state.latMax, "lat", "cardinal")}, ${formatCoordDisplay(state.lonMin, "lon", "cardinal")}..${formatCoordDisplay(state.lonMax, "lon", "cardinal")}]`;
+      } else if (fmt === "lon360") {
+        const [w360, e360] = toLon360Pair(state.lonMin, state.lonMax);
+        coordsEl.textContent = `[${state.latMin}°..${state.latMax}°, ${w360}°..${e360}°]`;
+      } else {
+        coordsEl.textContent = `[${state.latMin}°..${state.latMax}°, ${state.lonMin}°..${state.lonMax}°]`;
+      }
+    }
+
+    const yearBadge = document.getElementById("prev-year-badge");
+    const scenTag = document.getElementById("prev-stat-scen");
+    const meanEl = document.getElementById("prev-stat-mean");
+    const globEl = document.getElementById("prev-stat-global");
+    const rangeEl = document.getElementById("prev-stat-range");
+    const barsEl = document.getElementById("prev-models-bars");
+    const cntEl = document.getElementById("prev-models-count");
+    const footEl = document.getElementById("prev-meta-foot");
+    const attribEl = document.getElementById("preview-attrib");
+
+    if (!active || !active.mean || !active.mean.length) {
+      if (meanEl) meanEl.textContent = "—";
+      if (barsEl) barsEl.innerHTML = "";
+      return;
+    }
+
+    if (yearBadge) yearBadge.textContent = active.shortBadge;
+    if (scenTag) {
+      scenTag.innerHTML = `<span class="table-gloss-term" tabindex="0" data-gloss-term="${state.previewScenario}">${state.previewScenario}</span> · ${active.label}`;
+    }
+
+    const regMean = computeRegionalMeanDt(active.mean, active.gridMeta, state.lonMin, state.latMin, state.lonMax, state.latMax);
+    if (meanEl) meanEl.textContent = formatSignedDt(regMean);
+    if (globEl) globEl.textContent = tr("prevGlobalMean", { val: formatSignedDt(active.globalMean) });
+
+    const models = (active.models || []).map(m => {
+      const mArr = active.perModel && active.perModel[m.id];
+      const mVal = mArr ? computeRegionalMeanDt(mArr, active.modelGridMeta, state.lonMin, state.latMin, state.lonMax, state.latMax) : regMean;
+      return { id: m.id, variant: m.scenVariant || m.histVariant || "", val: mVal };
+    }).sort((a, b) => b.val - a.val);
+
+    if (cntEl) cntEl.textContent = `${models.length}`;
+    if (attribEl) attribEl.textContent = tr("prevAttrib", { n: models.length });
+    if (footEl) footEl.textContent = tr("prevMetaFoot", { n: models.length });
+
+    if (rangeEl) {
+      if (models.length > 1) {
+        const vals = models.map(m => m.val).filter(Number.isFinite);
+        const mn = Math.min(...vals);
+        const mx = Math.max(...vals);
+        rangeEl.textContent = tr("prevRangeMulti", { min: formatSignedDt(mn), max: formatSignedDt(mx), n: models.length });
+      } else if (models.length === 1) {
+        rangeEl.textContent = tr("prevRangeSingle", { model: models[0].id });
+      }
+    }
+
+    if (barsEl) {
+      const maxBar = Math.max(6, ...models.map(m => Math.abs(m.val || 0)));
+      barsEl.innerHTML = models.map(m => {
+        const pct = Math.max(4, Math.min(100, (Math.max(0, m.val) / maxBar) * 100));
+        const [r, g, b] = warmingRgb(m.val);
+        return `
+          <div class="prev-model-row">
+            <span class="prev-model-name mono table-gloss-term" tabindex="0" data-gloss-term="${m.id}">${m.id}</span>
+            <div class="prev-model-track">
+              <div class="prev-model-fill" style="width:${pct.toFixed(1)}%;background:rgb(${r},${g},${b});"></div>
+            </div>
+            <span class="prev-model-val mono">${formatSignedDt(m.val)}</span>
+          </div>
+        `;
+      }).join("");
+    }
+  }
+
+  function stopPreviewSpin() {
+    state.previewSpin = false;
+    if (prevSpinAnim) { cancelAnimationFrame(prevSpinAnim); prevSpinAnim = null; }
+    const chk = document.getElementById("prev-spin-chk");
+    if (chk) chk.checked = false;
+  }
+
+  function togglePreviewSpin(enabled) {
+    state.previewSpin = !!enabled && state.previewView === "3d";
+    if (!state.previewSpin) {
+      if (prevSpinAnim) { cancelAnimationFrame(prevSpinAnim); prevSpinAnim = null; }
+      return;
+    }
+    if (prevGlideAnim) { cancelAnimationFrame(prevGlideAnim); prevGlideAnim = null; }
+    function stepSpin() {
+      if (!state.previewSpin || state.previewView !== "3d") {
+        prevSpinAnim = null;
+        return;
+      }
+      if (!prevInteract.dragging && !prevGlideAnim) {
+        state.previewGlobeLon = ((state.previewGlobeLon + 0.22 + 540) % 360) - 180;
+        drawPreviewMap();
+      }
+      prevSpinAnim = requestAnimationFrame(stepSpin);
+    }
+    if (!prevSpinAnim) prevSpinAnim = requestAnimationFrame(stepSpin);
+  }
+
+  function stopPreviewPlayback() {
+    state.previewPlaying = false;
+    if (prevPlayTimer) { clearInterval(prevPlayTimer); prevPlayTimer = null; }
+    const playIcon = document.getElementById("prev-play-icon");
+    const playLabel = document.getElementById("prev-play-label");
+    if (playIcon) playIcon.textContent = "▶";
+    if (playLabel) playLabel.textContent = tr("prevPlay");
+  }
+
+  function startPreviewPlaybackTimer() {
+    if (prevPlayTimer) clearInterval(prevPlayTimer);
+    const ms = state.previewSpeed === 2 ? 95 : 190;
+    prevPlayTimer = setInterval(() => {
+      if (!state.previewPlaying) {
+        stopPreviewPlayback();
+        return;
+      }
+      state.previewYear = state.previewYear >= 2100 ? 2025 : state.previewYear + 1;
+      renderPreviewPanel();
+    }, ms);
+  }
+
+  function togglePreviewPlay() {
+    if (state.previewPlaying) {
+      stopPreviewPlayback();
+      return;
+    }
+    if (state.previewMode !== "year" || state.previewYear >= 2100) {
+      state.previewYear = 2025;
+    }
+    state.previewMode = "year";
+    state.previewPlaying = true;
+    renderPreviewPanel();
+    startPreviewPlaybackTimer();
+  }
+
+  function cyclePreviewSpeed() {
+    state.previewSpeed = state.previewSpeed === 1 ? 2 : 1;
+    const speedBtn = document.getElementById("prev-speed-btn");
+    if (speedBtn) speedBtn.textContent = `${state.previewSpeed}×`;
+    if (state.previewPlaying) startPreviewPlaybackTimer();
+  }
+
+  function onPreviewYearSlide(val) {
+    stopPreviewPlayback();
+    state.previewMode = "year";
+    state.previewYear = Math.max(2025, Math.min(2100, parseInt(val, 10) || 2085));
+    renderPreviewPanel();
+  }
+
+  function setPreviewView(mode) {
+    state.previewView = mode === "3d" ? "3d" : "2d";
+    state.previewPanX = 0;
+    state.previewPanY = 0;
+    if (state.previewView !== "3d") {
+      stopPreviewSpin();
+    } else {
+      state.previewZoom = Math.min(3.2, state.previewZoom);
+      centerPreviewGlobeOnBox(false);
+    }
+    renderPreviewPanel();
+  }
+
+  function setPreviewScenario(scen) {
+    state.previewScenario = scen;
+    renderPreviewPanel();
+  }
+
+  function setPreviewWindow(win) {
+    stopPreviewPlayback();
+    state.previewMode = "window";
+    state.previewWindow = win === "near" ? "near" : "late";
+    renderPreviewPanel();
+  }
+
+  function selectPreviewCountry(country) {
+    if (!country) return;
+    const [bMinLon, bMinLat, bMaxLon, bMaxLat] = getPrimaryCountryBounds(country);
+    const trimmed = bMinLon !== country.b[0] || bMaxLon !== country.b[2] || bMinLat !== country.b[1] || bMaxLat !== country.b[3];
+    state.regionName = country.n;
+    state.regionTrimmed = trimmed;
+    state.lonMin = Math.max(-180, Math.floor(bMinLon * 2) / 2);
+    state.lonMax = Math.min(180, Math.ceil(bMaxLon * 2) / 2);
+    state.latMin = Math.max(-90, Math.floor(bMinLat * 2) / 2);
+    state.latMax = Math.min(90, Math.ceil(bMaxLat * 2) / 2);
+    syncInputs();
+    analyzeSelectedArea();
+    renderVariablesTable();
+    updateGeneratedCode();
+    if (state.previewView === "3d") {
+      renderPreviewPanel();
+      centerPreviewGlobeOnBox(true);
+    } else {
+      renderPreviewPanel();
+    }
+  }
+
+  function applyPreviewPreset(name, latMin, latMax, lonMin, lonMax) {
+    state.regionName = name;
+    state.regionTrimmed = false;
+    state.latMin = latMin;
+    state.latMax = latMax;
+    state.lonMin = lonMin;
+    state.lonMax = lonMax;
+    syncInputs();
+    analyzeSelectedArea();
+    renderVariablesTable();
+    updateGeneratedCode();
+    if (state.previewView === "3d") {
+      renderPreviewPanel();
+      centerPreviewGlobeOnBox(true);
+    } else {
+      renderPreviewPanel();
+    }
+  }
+
+  function openPreviewInExplorer() {
+    stopPreviewPlayback();
+    stopPreviewSpin();
+    const expEl = document.getElementById("select-experiment");
+    const gridEl = document.getElementById("select-grid");
+    const domainEl = document.getElementById("filter-domain");
+    const startEl = document.getElementById("input-time-start");
+    const endEl = document.getElementById("input-time-end");
+
+    if (domainEl) domainEl.value = "all";
+    if (expEl) expEl.value = state.previewScenario;
+    if (gridEl) gridEl.value = "any";
+
+    let tStart, tEnd, winTxt;
+    if (state.previewMode === "year") {
+      const y0 = Math.max(2022, state.previewYear - 5);
+      const y1 = Math.min(2100, state.previewYear + 5);
+      tStart = `${y0}-01-01`;
+      tEnd = `${y1}-12-31`;
+      winTxt = `${y0}–${y1}`;
+    } else {
+      tStart = state.previewWindow === "near" ? "2030-01-01" : "2070-01-01";
+      tEnd = state.previewWindow === "near" ? "2050-12-31" : "2100-12-31";
+      winTxt = state.previewWindow === "near" ? "2030–2050" : "2070–2100";
+    }
+    if (startEl) startEl.value = tStart;
+    if (endEl) endEl.value = tEnd;
+
+    const tasVar = VARIABLES.find(v => v.rowKey === "tas");
+    if (tasVar) state.selectedVar = tasVar;
+
+    switchMainTab("explorer");
+    refreshAll();
+    maybeAutoQuery();
+    showQsToast(tr("prevToastLoaded", {
+      region: trRegion(state.regionName),
+      scen: state.previewScenario,
+      window: winTxt
+    }));
+    const step02 = document.getElementById("step02-card");
+    if (step02 && step02.scrollIntoView) step02.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  if (previewCanvas) {
+    previewCanvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const r = previewCanvas.getBoundingClientRect();
+      const sx = (e.clientX - r.left) * (previewCanvas.width / r.width);
+      const sy = (e.clientY - r.top) * (previewCanvas.height / r.height);
+      const factor = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+      previewZoomAt(factor, sx, sy);
+    }, { passive: false });
+
+    previewCanvas.addEventListener("contextmenu", (e) => {
+      if (state.previewView === "2d" && state.previewZoom > 1) e.preventDefault();
+    });
+
+    previewCanvas.addEventListener("pointerdown", (e) => {
+      const r = previewCanvas.getBoundingClientRect();
+      const sx = (e.clientX - r.left) * (previewCanvas.width / r.width);
+      const sy = (e.clientY - r.top) * (previewCanvas.height / r.height);
+      if (state.previewView === "3d") {
+        if (prevGlideAnim) { cancelAnimationFrame(prevGlideAnim); prevGlideAnim = null; }
+        prevInteract = { dragging: true, mode: "3d", lastX: e.clientX, lastY: e.clientY, downX: e.clientX, downY: e.clientY, startLon: 0, startLat: 0 };
+      } else if ((e.shiftKey || e.button === 1 || e.button === 2) && state.previewZoom > 1) {
+        prevInteract = {
+          dragging: true,
+          mode: "2d-pan",
+          lastX: e.clientX,
+          lastY: e.clientY,
+          downX: e.clientX,
+          downY: e.clientY,
+          startPanX: state.previewPanX,
+          startPanY: state.previewPanY
+        };
+        previewCanvas.style.cursor = "grabbing";
+      } else {
+        const g = unprojPreviewNE(sx, sy, previewCanvas.width, previewCanvas.height, 20);
+        if (!g) return;
+        prevInteract = { dragging: true, mode: "2d", lastX: e.clientX, lastY: e.clientY, downX: e.clientX, downY: e.clientY, startLon: Math.round(g.lon), startLat: Math.round(g.lat) };
+      }
+      previewCanvas.setPointerCapture(e.pointerId);
+    });
+
+    previewCanvas.addEventListener("pointermove", (e) => {
+      const r = previewCanvas.getBoundingClientRect();
+      const sx = (e.clientX - r.left) * (previewCanvas.width / r.width);
+      const sy = (e.clientY - r.top) * (previewCanvas.height / r.height);
+
+      if (prevInteract.dragging && prevInteract.mode === "2d-pan") {
+        const dx = (e.clientX - prevInteract.downX) * (previewCanvas.width / r.width);
+        const dy = (e.clientY - prevInteract.downY) * (previewCanvas.height / r.height);
+        state.previewPanX = prevInteract.startPanX + dx;
+        state.previewPanY = prevInteract.startPanY + dy;
+        clampPreviewPan(previewCanvas.width, previewCanvas.height);
+        drawPreviewMap();
+        return;
+      }
+
+      if (prevInteract.dragging && prevInteract.mode === "3d") {
+        const dx = e.clientX - prevInteract.lastX;
+        const dy = e.clientY - prevInteract.lastY;
+        prevInteract.lastX = e.clientX;
+        prevInteract.lastY = e.clientY;
+        const rotScale = 1 / Math.max(1, Math.min(3.2, state.previewZoom));
+        state.previewGlobeLon = ((state.previewGlobeLon - dx * 0.38 * rotScale + 540) % 360) - 180;
+        state.previewGlobeLat = Math.max(-82, Math.min(82, state.previewGlobeLat + dy * 0.34 * rotScale));
+        drawPreviewMap();
+        return;
+      }
+
+      if (state.previewView === "3d") {
+        const hud = document.getElementById("preview-hud");
+        const g = unprojPreviewOrtho(sx, sy, state.previewGlobeLon, state.previewGlobeLat, previewCanvas.width / 2, previewCanvas.height / 2, getPreviewGlobeRadius(previewCanvas.width, previewCanvas.height));
+        if (g && hud) {
+          const active = getActivePreviewData();
+          if (active && active.mean) {
+            const dt = samplePreviewGrid(active.mean, active.gridMeta, g.lon, g.lat);
+            const cHit = findCountryAt(g.lon, g.lat);
+            hud.textContent = cHit
+              ? tr("prevHudPointCountry", { lat: g.lat.toFixed(1), lon: g.lon.toFixed(1), country: cHit.n, dt: formatSignedDt(dt) })
+              : tr("prevHudPoint", { lat: g.lat.toFixed(1), lon: g.lon.toFixed(1), dt: formatSignedDt(dt) });
+          }
+        } else if (hud) {
+          hud.textContent = tr("prevHud3D");
+        }
+        return;
+      }
+
+      if (state.previewView === "2d") {
+        const g = unprojPreviewNE(sx, sy, previewCanvas.width, previewCanvas.height, 20);
+        const hud = document.getElementById("preview-hud");
+        if (g) {
+          const moved = prevInteract.dragging && Math.hypot(e.clientX - prevInteract.downX, e.clientY - prevInteract.downY) >= 6;
+          if (moved && prevInteract.mode === "2d") {
+            const lonA = Math.max(-180, Math.min(180, Math.round(g.lon)));
+            const latA = Math.max(-90, Math.min(90, Math.round(g.lat)));
+            const w = Math.min(prevInteract.startLon, lonA);
+            const ea = Math.max(prevInteract.startLon, lonA);
+            const s = Math.min(prevInteract.startLat, latA);
+            const n = Math.max(prevInteract.startLat, latA);
+            if (ea - w >= 2 && n - s >= 2) {
+              state.lonMin = w; state.lonMax = ea; state.latMin = s; state.latMax = n;
+              state.regionName = "Custom Area";
+              state.regionTrimmed = false;
+              renderPreviewPanel();
+            }
+          }
+          const active = getActivePreviewData();
+          if (hud && active && active.mean) {
+            const dt = samplePreviewGrid(active.mean, active.gridMeta, g.lon, g.lat);
+            const cHit = !moved ? findCountryAt(g.lon, g.lat) : null;
+            hud.textContent = cHit
+              ? tr("prevHudPointCountry", { lat: g.lat.toFixed(1), lon: g.lon.toFixed(1), country: cHit.n, dt: formatSignedDt(dt) })
+              : tr("prevHudPoint", { lat: g.lat.toFixed(1), lon: g.lon.toFixed(1), dt: formatSignedDt(dt) });
+          }
+        } else if (hud) {
+          hud.textContent = tr("prevHud2D");
+        }
+      }
+    });
+
+    previewCanvas.addEventListener("pointerleave", () => {
+      if (prevInteract.dragging) return;
+      const hud = document.getElementById("preview-hud");
+      if (hud) hud.textContent = state.previewView === "3d" ? tr("prevHud3D") : tr("prevHud2D");
+    });
+
+    previewCanvas.addEventListener("pointerup", (e) => {
+      if (!prevInteract.dragging) return;
+      const mode = prevInteract.mode;
+      const dist = Math.hypot(e.clientX - prevInteract.downX, e.clientY - prevInteract.downY);
+      const r = previewCanvas.getBoundingClientRect();
+      const sx = (e.clientX - r.left) * (previewCanvas.width / r.width);
+      const sy = (e.clientY - r.top) * (previewCanvas.height / r.height);
+
+      if (mode === "2d-pan") {
+        previewCanvas.style.cursor = "";
+      } else if (dist < 6) {
+        // Click a country directly in 2D OR 3D Globe!
+        const g = mode === "3d"
+          ? unprojPreviewOrtho(sx, sy, state.previewGlobeLon, state.previewGlobeLat, previewCanvas.width / 2, previewCanvas.height / 2, getPreviewGlobeRadius(previewCanvas.width, previewCanvas.height))
+          : unprojPreviewNE(sx, sy, previewCanvas.width, previewCanvas.height, 20);
+        if (g) {
+          const hit = findCountryAt(g.lon, g.lat);
+          if (hit) selectPreviewCountry(hit);
+        }
+      } else if (mode === "2d") {
+        syncInputs();
+        analyzeSelectedArea();
+        renderVariablesTable();
+        updateGeneratedCode();
+      }
+      prevInteract.dragging = false;
+      prevInteract.mode = null;
+    });
+  }
+
   window.__onLanguageChanged = function () {
     syncThemeButtonLabel();
     updateMapAttribution();
@@ -2793,6 +4035,7 @@ esgpull download
     renderLiveDatasets();
     updateCartBar();
     renderQuickStart();
+    renderPreviewPanel();
     syncGlossaryDrawer();
     annotateGlossaryTerms(document);
     updateGeneratedCode();
@@ -2813,6 +4056,7 @@ esgpull download
     resetView,
     setProjection,
     setToolMode,
+    setCoordFormat,
     onManualCoordChange,
     onCountrySearchInput,
     onCountrySearchKeydown,
@@ -2852,13 +4096,27 @@ esgpull download
     toggleGlossaryDrawer,
     onGlossarySearch,
     pickQuickStart,
-    applyQuickStartRecipe
+    applyQuickStartRecipe,
+    setPreviewView,
+    setPreviewScenario,
+    setPreviewWindow,
+    togglePreviewSpin,
+    previewZoomStep,
+    previewResetView,
+    togglePreviewPlay,
+    cyclePreviewSpeed,
+    onPreviewYearSlide,
+    applyPreviewPreset,
+    openPreviewInExplorer,
+    drawPreviewMap
   });
 
   try {
     const savedTheme = localStorage.getItem("cmip7_theme");
     if (savedTheme === "light") document.documentElement.classList.add("light");
     else if (savedTheme === "dark") document.documentElement.classList.remove("light");
+    const savedFmt = localStorage.getItem("cmip7_coord_format");
+    if (savedFmt === "signed" || savedFmt === "cardinal" || savedFmt === "lon360") state.coordFormat = savedFmt;
   } catch (_) {}
 
   if (window.CMIP7_I18N) window.CMIP7_I18N.applyDomTranslations();
@@ -2870,6 +4128,7 @@ esgpull download
   document.getElementById("proj-ne").classList.toggle("active", state.projection === "naturalEarth");
   document.getElementById("proj-eq").classList.toggle("active", state.projection === "equirect");
   renderQuickStart();
+  renderPreviewPanel();
   syncGlossaryDrawer();
   annotateGlossaryTerms(document);
   refreshAll();
@@ -2877,7 +4136,7 @@ esgpull download
   if (initialTab !== "explorer") switchMainTab(initialTab);
   window.addEventListener("hashchange", () => {
     const t = getInitialTabFromUrl();
-    if (t === "guides" || t === "explorer" || t === "quickstart") switchMainTab(t);
+    if (t === "guides" || t === "explorer" || t === "quickstart" || t === "preview") switchMainTab(t);
   });
   maybeAutoQuery();
 })();

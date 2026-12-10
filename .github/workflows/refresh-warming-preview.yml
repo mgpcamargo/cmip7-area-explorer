@@ -1,0 +1,74 @@
+name: Refresh CMIP7 Warming Preview
+
+on:
+  schedule:
+    # Run on the 1st of every month at 06:00 UTC
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Force rebuild even if model list is unchanged"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-warming-preview
+  cancel-in-progress: false
+
+jobs:
+  refresh-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install scientific Python dependencies
+        run: python -m pip install --upgrade pip && pip install numpy xarray netCDF4 cftime
+
+      - name: Build Warming Preview from live ESGF-NG STAC
+        run: |
+          if [ "${{ inputs.force }}" = "true" ]; then
+            python scripts/build_cmip7_preview.py --force
+          else
+            python scripts/build_cmip7_preview.py
+          fi
+
+      - name: Verify JavaScript syntax & unit tests
+        run: |
+          node --check data/cmip7-warming-preview.js
+          node scripts/test.js
+
+      - name: Commit & push if new models or runs were added
+        run: |
+          if git diff --quiet -- data/cmip7-warming-preview.js; then
+            echo "No changes to data/cmip7-warming-preview.js."
+            exit 0
+          fi
+
+          SUMMARY=$(node -e '
+            const fs = require("fs");
+            const w = {};
+            new Function("window", fs.readFileSync("data/cmip7-warming-preview.js", "utf8"))(w);
+            const s = w.CMIP7_WARMING_PREVIEW.scenarios;
+            console.log(Object.entries(s).map(([k, v]) => `${k}: ${v.models.length}`).join(", "));
+          ')
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/cmip7-warming-preview.js
+          git commit -m "chore(data): refresh CMIP7 warming preview (${SUMMARY})"
+          git push

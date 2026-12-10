@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles/main.css?v=13" />
+  <link rel="stylesheet" href="styles/main.css?v=17" />
 </head>
 <body>
 
@@ -40,7 +40,7 @@
         <div class="brand-copy">
           <h1 class="sr-only">CMIP7 Area Explorer</h1>
           <p class="masthead-subtitle" data-i18n="subtitle">
-            Sort and download state-of-the-art climate projection datasets.
+            Preview, sort, and download state-of-the-art climate projection datasets.
           </p>
         </div>
       </div>
@@ -69,6 +69,12 @@
                 <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
               </svg>
               <span data-i18n="navQuickStart">Quick Start</span>
+            </button>
+            <button id="tab-btn-preview" onclick="switchMainTab('preview')">
+              <svg class="nav-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
+              </svg>
+              <span data-i18n="navPreview">Warming Preview</span>
             </button>
             <button id="tab-btn-guides" onclick="switchMainTab('guides')">
               <svg class="nav-tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -100,8 +106,8 @@
             </div>
             <div class="toolbar-controls">
               <div class="seg-group" role="group" aria-label="Map projection">
-                <button id="proj-ne" class="sm active" onclick="setProjection('naturalEarth')" data-i18n="projNE">Natural Earth</button>
-                <button id="proj-eq" class="sm" onclick="setProjection('equirect')" data-i18n="projEq">Equirectangular</button>
+                <button id="proj-ne" class="sm active" onclick="setProjection('naturalEarth')" data-i18n="projNE" data-gloss-term="Natural Earth">Natural Earth</button>
+                <button id="proj-eq" class="sm" onclick="setProjection('equirect')" data-i18n="projEq" data-gloss-term="Equirectangular">Equirectangular</button>
               </div>
               <div class="seg-group" role="group" aria-label="Pointer mode">
                 <button id="tool-draw" class="sm active" onclick="setToolMode('draw')" data-i18n="toolDraw">Draw Box</button>
@@ -183,19 +189,28 @@
           <div class="grid-2">
             <div class="field">
               <label for="input-lat-min" data-i18n="latMin">Latitude (Min)</label>
-              <input id="input-lat-min" class="mono" type="number" min="-90" max="90" step="0.5" value="-56" onchange="onManualCoordChange()" />
+              <input id="input-lat-min" class="mono" type="text" inputmode="text" value="-56" onchange="onManualCoordChange()" onkeydown="if(event.key==='Enter'){event.preventDefault();onManualCoordChange();this.blur();}" title="Accepts -90..90 or N/S (e.g. 90 S, 23.5°N)" data-i18n-title="latInputTitle" />
             </div>
             <div class="field">
               <label for="input-lat-max" data-i18n="latMax">Latitude (Max)</label>
-              <input id="input-lat-max" class="mono" type="number" min="-90" max="90" step="0.5" value="13" onchange="onManualCoordChange()" />
+              <input id="input-lat-max" class="mono" type="text" inputmode="text" value="13" onchange="onManualCoordChange()" onkeydown="if(event.key==='Enter'){event.preventDefault();onManualCoordChange();this.blur();}" title="Accepts -90..90 or N/S (e.g. 90 S, 23.5°N)" data-i18n-title="latInputTitle" />
             </div>
             <div class="field">
               <label for="input-lon-min" data-i18n="lonMin">Longitude (Min)</label>
-              <input id="input-lon-min" class="mono" type="number" min="-180" max="360" step="0.5" value="-82" onchange="onManualCoordChange()" title="Accepts -180..180 or 0..360" data-i18n-title="lonInputTitle" />
+              <input id="input-lon-min" class="mono" type="text" inputmode="text" value="-82" onchange="onManualCoordChange()" onkeydown="if(event.key==='Enter'){event.preventDefault();onManualCoordChange();this.blur();}" title="Accepts -180..180, E/W (e.g. 45 W), or 0..360" data-i18n-title="lonInputTitle" />
             </div>
             <div class="field">
               <label for="input-lon-max" data-i18n="lonMax">Longitude (Max)</label>
-              <input id="input-lon-max" class="mono" type="number" min="-180" max="360" step="0.5" value="-34" onchange="onManualCoordChange()" title="Accepts -180..180 or 0..360" data-i18n-title="lonInputTitle" />
+              <input id="input-lon-max" class="mono" type="text" inputmode="text" value="-34" onchange="onManualCoordChange()" onkeydown="if(event.key==='Enter'){event.preventDefault();onManualCoordChange();this.blur();}" title="Accepts -180..180, E/W (e.g. 45 W), or 0..360" data-i18n-title="lonInputTitle" />
+            </div>
+          </div>
+
+          <div class="coord-format-bar">
+            <span class="coord-format-hint muted" data-i18n="coordFormatHint">Type -90, 90 S, 45 W, or 0–360</span>
+            <div class="seg-group coord-format-seg" role="group" aria-label="Coordinate display format">
+              <button id="coord-fmt-signed" type="button" class="sm active" onclick="setCoordFormat('signed')">±180°</button>
+              <button id="coord-fmt-cardinal" type="button" class="sm" onclick="setCoordFormat('cardinal')">N/S/E/W</button>
+              <button id="coord-fmt-lon360" type="button" class="sm" onclick="setCoordFormat('lon360')">0–360°</button>
             </div>
           </div>
 
@@ -217,8 +232,8 @@
                 <div class="muted small" data-i18n="areaStatLabel">Area</div>
                 <div class="stat-val mono"><span id="diag-area-pct">—</span> <span id="diag-area-km2" class="stat-sub-inline"></span></div>
               </div>
-              <div class="stat-tile" title="Reference count at 1°×1° resolution; native CMIP7 model grids vary by source_id" data-i18n-title="gridCellsTooltip">
-                <div class="muted small" data-i18n="gridCellsLabel">1°×1° Grid Cells</div>
+              <div class="stat-tile">
+                <div class="muted small th-help-inline"><span data-i18n="gridCellsLabel">1°×1° Grid Cells</span><button type="button" class="field-qmark" data-help-key="helpGridCells" aria-label="Explain 1x1 Grid Cells">?</button></div>
                 <div id="diag-grid-cells" class="stat-val mono">—</div>
               </div>
             </div>
@@ -504,7 +519,156 @@
       </section>
     </div>
 
-    <!-- MAIN TAB 3: GUIDES -->
+    <!-- MAIN TAB 3: CLIMATE PREVIEW (REAL CMIP7-AFT ΔT + 3D GLOBE) -->
+    <div id="panel-preview" class="stack-lg hidden">
+      <div class="grid-main preview-grid-main">
+        <section class="card map-card">
+          <div class="map-toolbar preview-toolbar" data-gloss-scope>
+            <div>
+              <div class="section-heading">
+                <span class="heading-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
+                  </svg>
+                </span>
+                <h2 data-i18n="prevTitle">CMIP7 Projected Warming Preview (ΔT)</h2>
+              </div>
+              <p class="muted small section-desc" data-i18n-html="prevSubtitle">Real CMIP7-AFT multi-model air temperature change (<span class="mono">tas_tavg-h2m-hxy-u</span>) relative to <span class="mono">1985–2014</span>.</p>
+            </div>
+            <div class="toolbar-controls">
+              <div class="seg-group" role="group" aria-label="Preview view mode">
+                <button id="prev-view-2d" class="sm active" type="button" onclick="setPreviewView('2d')" data-i18n="prevView2D">2D Map</button>
+                <button id="prev-view-3d" class="sm" type="button" onclick="setPreviewView('3d')" data-i18n="prevView3D">3D Globe</button>
+              </div>
+              <label id="prev-spin-wrap" class="prev-spin-box hidden" title="Rotate 3D Globe">
+                <input id="prev-spin-chk" type="checkbox" onchange="togglePreviewSpin(this.checked)" />
+                <span data-i18n="prevSpin">Spin</span>
+              </label>
+              <div class="seg-group" role="group" aria-label="Preview scenario">
+                <button id="prev-scen-vl" class="sm mono" type="button" onclick="setPreviewScenario('scen7-vl')" data-gloss-term="scen7-vl">scen7-vl</button>
+                <button id="prev-scen-m" class="sm mono" type="button" onclick="setPreviewScenario('scen7-m')" data-gloss-term="scen7-m">scen7-m</button>
+                <button id="prev-scen-h" class="sm mono active" type="button" onclick="setPreviewScenario('scen7-h')" data-gloss-term="scen7-h">scen7-h</button>
+              </div>
+              <div class="seg-group" role="group" aria-label="Preview time window">
+                <button id="prev-win-near" class="sm" type="button" onclick="setPreviewWindow('near')">
+                  <svg class="prev-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                  2030–2050
+                </button>
+                <button id="prev-win-late" class="sm active" type="button" onclick="setPreviewWindow('late')">
+                  <svg class="prev-btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                  2070–2100
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="map-wrap preview-map-wrap">
+            <canvas id="preview-map" width="960" height="500"></canvas>
+            <div id="preview-hud" class="map-hud mono">Click a country or drag box · Hover for ΔT</div>
+            <div id="preview-attrib" class="map-attrib">Real CMIP7-AFT · ESGF-NG</div>
+            <div class="map-zoom-controls">
+              <button type="button" onclick="previewZoomStep(1)" title="Zoom in" aria-label="Zoom in" data-i18n-title="zoomIn">+</button>
+              <button type="button" onclick="previewZoomStep(-1)" title="Zoom out" aria-label="Zoom out" data-i18n-title="zoomOut">−</button>
+              <button type="button" onclick="previewResetView()" title="Reset zoom &amp; pan" aria-label="Reset zoom and pan" data-i18n-title="zoomReset">⟲</button>
+            </div>
+          </div>
+
+          <!-- Optional Single-Year Slider & Play Timelapse -->
+          <div class="preview-timeline-bar">
+            <div class="prev-tl-controls">
+              <button id="prev-play-btn" class="sm primary-btn prev-play-btn" type="button" onclick="togglePreviewPlay()">
+                <span id="prev-play-icon" aria-hidden="true">▶</span>
+                <span id="prev-play-label" data-i18n="prevPlay">Play</span>
+              </button>
+              <button id="prev-speed-btn" class="sm mono" type="button" onclick="cyclePreviewSpeed()" title="Timelapse speed">1×</button>
+            </div>
+            <div class="prev-tl-slider-wrap">
+              <input id="prev-year-slider" type="range" min="2025" max="2100" step="1" value="2085" oninput="onPreviewYearSlide(this.value)" aria-label="Select projection year" />
+              <div class="prev-tl-ticks mono">
+                <span>2025</span><span>2040</span><span>2060</span><span>2080</span><span>2100</span>
+              </div>
+            </div>
+            <div class="prev-tl-readout">
+              <span id="prev-year-badge" class="mono prev-year-badge">2070–2100</span>
+              <button type="button" class="field-qmark" data-help-key="helpTimelapse" aria-label="Explain single-year timelapse calculation">?</button>
+            </div>
+          </div>
+
+          <div class="preview-legend-bar">
+            <div class="preview-colorbar-group">
+              <span class="small th-help-inline" style="font-weight:600;"><span data-i18n="prevScaleLabel">ΔT (°C):</span><button type="button" class="field-qmark" data-help-key="helpDeltaT" aria-label="Explain Delta T">?</button></span>
+              <div class="preview-colorbar-track">
+                <div class="preview-colorbar-grad"></div>
+                <div class="preview-colorbar-ticks mono">
+                  <span>−1°</span><span>0°</span><span>+2°</span><span>+4°</span><span>+6°</span><span>+8°C</span>
+                </div>
+              </div>
+            </div>
+            <label class="preview-opacity-ctrl small muted">
+              <span data-i18n="prevOpacity">Opacity</span>
+              <input id="preview-opacity" type="range" min="40" max="100" value="90" oninput="drawPreviewMap()" />
+            </label>
+          </div>
+
+          <div class="presets-row">
+            <span class="presets-label" data-i18n="regionsLabel">Regions:</span>
+            <button class="sm" onclick="applyPreviewPreset('Global', -90, 90, -180, 180)" data-i18n="btnGlobal">Global</button>
+            <button class="sm" onclick="applyPreviewPreset('South America', -56, 13, -82, -34)" data-i18n="presetSouthAmerica">South America</button>
+            <button class="sm" onclick="applyPreviewPreset('Amazon Basin', -20, 6, -79, -48)" data-i18n="presetAmazon">Amazon Basin</button>
+            <button class="sm" onclick="applyPreviewPreset('North America', 15, 72, -168, -52)" data-i18n="presetNorthAmerica">North America</button>
+            <button class="sm" onclick="applyPreviewPreset('Europe', 35, 71, -12, 36)" data-i18n="presetEurope">Europe</button>
+            <button class="sm" onclick="applyPreviewPreset('Mediterranean', 30, 46, -6, 36)" data-i18n="presetMediterranean">Mediterranean</button>
+            <button class="sm" onclick="applyPreviewPreset('Africa', -35, 37, -18, 52)" data-i18n="presetAfrica">Africa</button>
+            <button class="sm" onclick="applyPreviewPreset('East Asia', 18, 54, 98, 146)" data-i18n="presetEastAsia">East Asia</button>
+            <button class="sm" onclick="applyPreviewPreset('Australia & NZ', -47, -10, 112, 179)" data-i18n="presetAustraliaNZ">Australia &amp; NZ</button>
+            <button class="sm" onclick="applyPreviewPreset('Niño 3.4', -5, 5, -170, -120)" data-i18n="presetNino34">Niño 3.4</button>
+            <button class="sm" onclick="applyPreviewPreset('North Atlantic', 15, 65, -75, -5)" data-i18n="presetNorthAtlantic">North Atlantic</button>
+            <button class="sm" onclick="applyPreviewPreset('Arctic', 62, 89, -180, 180)" data-i18n="presetArctic">Arctic</button>
+          </div>
+        </section>
+
+        <aside class="card preview-side-card" data-gloss-scope>
+          <div class="bounds-header">
+            <h2 data-i18n="prevSideTitle">Regional Warming Summary</h2>
+            <span id="prev-region-pill" class="region-badge">South America</span>
+          </div>
+
+          <div class="prev-hero-stat">
+            <div class="prev-hero-top">
+              <span id="prev-stat-scen" class="mono prev-scen-tag">scen7-h · 2070–2100</span>
+              <span id="prev-stat-coords" class="mono muted small">[-56°..13°, -82°..-34°]</span>
+            </div>
+            <div class="prev-hero-val-row">
+              <div id="prev-stat-mean" class="prev-big-num mono">+0.0 °C</div>
+              <div id="prev-stat-global" class="prev-global-comp small muted">Global mean: +0.0 °C</div>
+            </div>
+            <div class="prev-range-wrap">
+              <span id="prev-stat-range" class="prev-range-line small muted">Model range: —</span>
+              <button type="button" class="field-qmark" data-help-key="helpModelSpread" aria-label="Explain inter-model range">?</button>
+            </div>
+          </div>
+
+          <div class="prev-models-wrap">
+            <div class="prev-models-head">
+              <span class="small th-help-inline" style="font-weight:600;"><span data-i18n="prevModelsTitle">Participating CMIP7-AFT Models</span><button type="button" class="field-qmark" data-help-key="helpModelsList" aria-label="Explain CMIP7-AFT models">?</button></span>
+              <span id="prev-models-count" class="mono muted small">0</span>
+            </div>
+            <div id="prev-models-bars" class="prev-models-bars"></div>
+          </div>
+
+          <div class="qs-keep-in-mind">
+            <svg class="qs-keep-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+            <div><strong data-i18n="qsKeepInMind">Keep in mind:</strong> <span data-i18n="prevKeepInMind">Preview computed on a 3° grid from published CMIP7-AFT monthly runs (1985–2014 baseline). Download full-resolution subsets in Area Explorer for formal analysis.</span></div>
+          </div>
+
+          <button type="button" class="primary-btn prev-cta-btn" onclick="openPreviewInExplorer()" data-i18n="prevBtnDownload">Download this region's CMIP7 data →</button>
+
+          <div id="prev-meta-foot" class="prev-meta-foot muted small"></div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- MAIN TAB 4: GUIDES -->
     <div id="panel-guides" class="stack-lg hidden">
       <section class="card visual-guide-banner" data-gloss-scope>
         <div class="visual-guide-copy">
@@ -544,56 +708,56 @@
 
         <div id="faq-list" class="faq-list">
           <details class="faq-item">
-            <summary><span class="faq-num mono">01</span> Does this website crop and download NetCDF files directly inside my browser?</summary>
+            <summary><span class="faq-num mono">01</span> How do I select a country, region, or custom area on the map?</summary>
             <div class="faq-body muted" data-gloss-scope>
-              Official ESGF-NG mirrors distribute full-globe (<span class="mono">_glb_</span>) NetCDF4 files that often span hundreds of megabytes to several gigabytes per simulation. Rather than pulling multi-gigabyte arrays into browser memory, <strong>CMIP7 Area Explorer</strong> queries live ESGF-NG STAC catalogs in real time and generates a reproducible <span class="mono">intake-esgf</span> + <span class="mono">xarray</span> Python script (or <span class="mono">wget</span> + <span class="mono">cdo sellonlatbox</span> workflow) that subsets and saves your exact bounding box on your workstation or HPC environment.
+              You can delimit an area in four ways: drag a box on the map, <strong>double-click any country</strong> in Area Explorer (or single-click a country in <strong>Warming Preview</strong>), type a country name in the <strong>Jump to country</strong> bar, or enter exact Latitude/Longitude bounds in <span class="mono">±180°</span>, <span class="mono">N/S/E/W</span> (e.g. <span class="mono">90 S</span>, <span class="mono">45 W</span>), or <span class="mono">0–360°</span> format.
             </div>
           </details>
 
           <details class="faq-item">
-            <summary><span class="faq-num mono">02</span> Why do CMIP7 variable names look like <span class="mono">tas_tavg-h2m-hxy-u</span> instead of CMIP6's <span class="mono">Amon.tas</span>?</summary>
+            <summary><span class="faq-num mono">02</span> I'm not sure which CMIP7 variable or scenario to download. Where should I start?</summary>
             <div class="faq-body muted" data-gloss-scope>
-              Under the <strong>MIP-DRS7</strong> standard, CMIP7 replaces opaque CMOR table names with self-describing <strong>branded variable names</strong> formatted as <span class="mono">&lt;root&gt;_&lt;temporal&gt;-&lt;vertical&gt;-&lt;horizontal&gt;-&lt;area_mask&gt;</span>. For example, daily maximum and minimum 2m air temperature share the physical root <span class="mono">tas</span> and are distinguished explicitly as <span class="mono">tas_tmax-h2m-hxy-u</span> and <span class="mono">tas_tmin-h2m-hxy-u</span>. Step 02 displays both the new CMIP7 branded syntax and legacy CMIP6 equivalents side by side.
+              Open the <strong>Quick Start</strong> tab and answer three quick questions (your climate topic, background, and time window) or pick a card under <strong>Explore by Topic</strong>. Clicking <strong>Load in Explorer</strong> pre-fills the matching variable, experiment, and dates in Step 02 while keeping your selected map box.
             </div>
           </details>
 
           <details class="faq-item">
-            <summary><span class="faq-num mono">03</span> How are <span class="mono">0°–360°</span> longitudes and Prime Meridian (<span class="mono">0°</span>) crossings handled?</summary>
+            <summary><span class="faq-num mono">03</span> How does Warming Preview work, and is it real CMIP7 data?</summary>
             <div class="faq-body muted" data-gloss-scope>
-              Both <span class="mono">-180°..180°</span> and <span class="mono">0°..360°</span> values work implicitly in the Step 01 Longitude inputs. In Step 03, the exported Python script automatically checks <span class="mono">ds.lon.max() &gt; 180</span> at runtime and normalizes longitudes before calling <span class="mono">ds.sel(...)</span>, so regions crossing <span class="mono">0°E</span> (such as Europe, Mediterranean, or West Africa) work seamlessly.
+              Yes. <strong>Warming Preview</strong> displays real multi-model air temperature changes (<span class="mono">tas_tavg-h2m-hxy-u</span> relative to <span class="mono">1985–2014</span>) computed from live ESGF-NG CMIP7-AFT runs. You can switch between <span class="mono">2030–2050</span> and <span class="mono">2070–2100</span>, scrub or play the <span class="mono">2025–2100</span> timelapse, switch to the <strong>3D Globe</strong>, zoom in, and click <strong>Download this region's CMIP7 data</strong> to export full files.
             </div>
           </details>
 
           <details class="faq-item">
-            <summary><span class="faq-num mono">04</span> What do the <span class="mono">⚠ No ocean in box</span> or <span class="mono">⚠ Low/no sea ice</span> status warnings mean?</summary>
+            <summary><span class="faq-num mono">04</span> How do I download a NetCDF file cropped to only my selected region?</summary>
             <div class="faq-body muted" data-gloss-scope>
-              When you draw or move a box on the 1:50m map, the portal tests spatial intersection against land polygons, ocean waters, and high-latitude polar zones (<span class="mono">|lat| ≥ 58°</span>). If you select an inland continental box (e.g., central Amazonia), ocean-masked variables (<span class="mono">-sea</span>, such as <span class="mono">tos</span> or <span class="mono">fgco2</span>) will contain only missing/masked grid cells (<span class="mono">NaN</span>). These flags are advisory diagnostics, so you can still click any variable and query the catalog.
+              Official ESGF-NG mirrors only distribute full-globe (<span class="mono">_glb_</span>) NetCDF4 files. To save only your bounding box, click <strong>Download .py</strong> under <strong>Python Area Crop ★</strong> in Step 03 and run it locally (<span class="mono">intake-esgf</span> + <span class="mono">xarray</span>). The script automatically handles <span class="mono">0..360</span> longitudes, 2D curvilinear ocean grids (<span class="mono">ds.isel</span>), and <span class="mono">360_day</span> model calendars.
             </div>
           </details>
 
           <details class="faq-item">
-            <summary><span class="faq-num mono">05</span> Why did a live ESGF-NG scan return <span class="mono">0 live datasets found</span> for a specific combination?</summary>
+            <summary><span class="faq-num mono">05</span> What do acronyms and codes like <span class="mono">tas_tmax-h2m-hxy-u</span>, <span class="mono">scen7-m</span>, or <span class="mono">ds.isel</span> mean?</summary>
             <div class="faq-body muted" data-gloss-scope>
-              CMIP7 and Assessment Fast Track (CMIP7-AFT) simulations are progressively published across federated STAC endpoints (<span class="mono">discovery.east.esgf.io</span> and <span class="mono">api.stac.esgf.ceda.ac.uk</span>). If a specific scenario or grid label currently returns zero matches, try leaving <span class="mono">grid_label</span> set to <strong>Any</strong>, testing core experiments such as <span class="mono">historical</span>, <span class="mono">esm-hist</span>, <span class="mono">piControl</span>, <span class="mono">scen7-vl</span>, or <span class="mono">scen7-h</span>, or running the standalone CLI script <span class="mono">scripts/cmip7_check_area.py</span>.
+              Hover or tap any dotted acronym, CMIP7 branded variable code, ScenarioMIP label, model name, or Python/CDO token anywhere on the website (including inside tables and the Step 03 code box) for an instant plain-language explanation, or search all 30 terms in the <strong>Glossary</strong> below.
             </div>
           </details>
 
           <details class="faq-item">
-            <summary><span class="faq-num mono">06</span> Do I need an ESGF OpenID account or API key to use this portal or download files?</summary>
+            <summary><span class="faq-num mono">06</span> Why did a live search return 0 datasets, or show a warning like <span class="mono">⚠ No ocean in box</span>?</summary>
             <div class="faq-body muted" data-gloss-scope>
-              No API key or login is required to use CMIP7 Area Explorer or download public HTTPS NetCDF assets. Legacy ESGF OpenID has been retired in ESGF-NG; if you later use bulk transfer services such as Globus on <a href="https://metagrid.esgf-west.org/" target="_blank" rel="noopener noreferrer">ESGF MetaGrid</a>, sign-in uses modern Institutional SSO or GitHub authentication.
+              Area warnings tell you ahead of time when a masked variable (<span class="mono">-sea</span> or <span class="mono">-lnd</span>) would return empty <span class="mono">NaN</span> cells over your box. If a live ESGF-NG scan returns zero datasets, leave <span class="mono">grid_label</span> set to <strong>Any</strong> and try core experiments (<span class="mono">historical</span>, <span class="mono">scen7-vl</span>, <span class="mono">scen7-h</span>), since CMIP7-AFT simulations are still being published progressively.
             </div>
           </details>
 
           <details class="faq-item">
-            <summary><span class="faq-num mono">07</span> How do the <span class="mono">Atlas</span> and <span class="mono">Satellite</span> map views and overlays help area selection?</summary>
+            <summary><span class="faq-num mono">07</span> Do I need an account, OpenID, or API key to use this portal or download files?</summary>
             <div class="faq-body muted" data-gloss-scope>
-              Click the stacked <strong>Layers</strong> icon beneath the zoom buttons (<span class="mono">+ / − / ⟲</span>) to switch between the fast offline <strong>1:50m Vector Atlas</strong> and <strong>Satellite</strong> (ESA Copernicus Sentinel-2 Cloudless), and toggle <strong>Borders &amp; Labels</strong> or the <strong>Lat/Lon Grid</strong>.
+              No login or API key is required to browse, preview, or download public HTTPS NetCDF files. Legacy ESGF OpenID is retired; you only need Institutional SSO or GitHub sign-in if you later transfer multi-terabyte ensembles via Globus on <a href="https://metagrid.esgf-west.org/" target="_blank" rel="noopener noreferrer">ESGF MetaGrid</a>.
             </div>
           </details>
 
           <details class="faq-item">
-            <summary><span class="faq-num mono">08</span> What licenses govern CMIP7 datasets and this web application, and how do I cite it?</summary>
+            <summary><span class="faq-num mono">08</span> What licenses govern CMIP7 datasets and this web application, and how do I cite them?</summary>
             <div class="faq-body muted" data-gloss-scope>
               All CMIP7 model outputs are released under <strong>Creative Commons Attribution 4.0 (<span class="mono">CC-BY-4.0</span>)</strong>; cite the participating modeling groups, ESGF-NG dataset DOIs, and the CMIP7 overview paper (<a href="https://doi.org/10.5194/gmd-18-6671-2025" target="_blank" rel="noopener noreferrer">Dunne et al., 2025</a>). <strong>CMIP7 Area Explorer</strong> is open-source (<a href="https://github.com/mgpcamargo/cmip7-area-explorer/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>) developed at IAG/USP and archived on Zenodo (<a href="https://doi.org/10.5281/zenodo.24599748" target="_blank" rel="noopener noreferrer"><span class="mono">10.5281/zenodo.24599748</span></a>); click <a href="#cite" onclick="openCiteModal(event)">How to Cite</a> in the footer to copy APA or BibTeX references.
             </div>
@@ -782,7 +946,8 @@
   </div>
 
   <script src="data/world-50m.js?v=2"></script>
-  <script src="src/i18n.js?v=8"></script>
-  <script src="src/app.js?v=13"></script>
+  <script src="data/cmip7-warming-preview.js?v=2"></script>
+  <script src="src/i18n.js?v=13"></script>
+  <script src="src/app.js?v=22"></script>
 </body>
 </html>

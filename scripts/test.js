@@ -47,6 +47,38 @@ test("normalizeLonPair handles implicit 0..360 CMIP bounds", () => {
   assert.deepStrictEqual(normalizeLonPair(180, 360), [-180, 0]);
 });
 
+const parseCoordInput = new Function(`${extractFunction(appSrc, "parseCoordInput")}; return parseCoordInput;`)();
+const toLon360Pair = new Function(`${extractFunction(appSrc, "toLon360Pair")}; return toLon360Pair;`)();
+const formatCoordDisplay = new Function(`${extractFunction(appSrc, "formatCoordDisplay")}; return formatCoordDisplay;`)();
+
+test("parseCoordInput & coordinate display formats handle N/S/E/W, PT/ES O/L, DMS, and 0-360 cleanly", () => {
+  assert.strictEqual(parseCoordInput("90 S", "lat"), -90);
+  assert.strictEqual(parseCoordInput("90S", "lat"), -90);
+  assert.strictEqual(parseCoordInput("90° S", "lat"), -90);
+  assert.strictEqual(parseCoordInput("S 90", "lat"), -90);
+  assert.strictEqual(parseCoordInput("-90 S", "lat"), -90);
+  assert.strictEqual(parseCoordInput("23,5 S", "lat"), -23.5);
+  assert.strictEqual(parseCoordInput("23°30'S", "lat"), -23.5);
+  assert.strictEqual(parseCoordInput("13 N", "lat"), 13);
+  assert.strictEqual(parseCoordInput("45 W", "lon"), -45);
+  assert.strictEqual(parseCoordInput("45 O", "lon"), -45);
+  assert.strictEqual(parseCoordInput("120 L", "lon"), 120);
+  assert.strictEqual(parseCoordInput("278°E", "lon"), 278);
+  assert(Number.isNaN(parseCoordInput("10 E", "lat")), "Should reject E/W in latitude field");
+  assert(Number.isNaN(parseCoordInput("10 S", "lon")), "Should reject N/S in longitude field");
+
+  assert.strictEqual(formatCoordDisplay(-56, "lat", "cardinal"), "56°S");
+  assert.strictEqual(formatCoordDisplay(13, "lat", "cardinal"), "13°N");
+  assert.strictEqual(formatCoordDisplay(-82, "lon", "cardinal"), "82°W");
+  assert.strictEqual(formatCoordDisplay(0, "lon", "cardinal"), "0°");
+
+  // Round-trip 0..360 display <-> internal -180..180
+  for (const pair of [[-180, 180], [-82, -34], [-12, 40], [100, 146], [-180, 0], [0, 180]]) {
+    const p360 = toLon360Pair(pair[0], pair[1]);
+    assert.deepStrictEqual(normalizeLonPair(p360[0], p360[1]), pair, `Round-trip failed for ${pair} -> ${p360}`);
+  }
+});
+
 // 2. Test getPrimaryCountryBounds against real world-50m.js
 const worldCtx = { window: {} };
 new Function("window", worldSrc)(worldCtx.window);
@@ -204,6 +236,85 @@ test("resolveTooltipEntry decodes branded variables, RIPF variants, scenarios, a
     .replace(/&gt;/g, ">")
     .replace(/&amp;/g, "&");
   assert.strictEqual(stripped, samplePy, "Stripped code HTML text must equal original Python source byte-for-byte");
+});
+
+// 6. Test real CMIP7-AFT warming preview dataset, base64 Uint8 decoding, 2025..2100 timeline & Arctic amplification
+test("cmip7-warming-preview.js has real CMIP7-AFT windows + 16 timelapse keyframes & physical ΔT", () => {
+  const prevPath = path.join(ROOT, "data/cmip7-warming-preview.js");
+  assert(fs.existsSync(prevPath), "data/cmip7-warming-preview.js must exist");
+  const prevSrc = fs.readFileSync(prevPath, "utf8");
+  const ctx = { window: {} };
+  new Function("window", prevSrc)(ctx.window);
+  const P = ctx.window.CMIP7_WARMING_PREVIEW;
+  assert(P && P.meta && P.scenarios, "Preview bundle must define meta & scenarios");
+  assert.strictEqual(P.meta.encoding, "u8b64", "Preview bundle should use compact u8b64 encoding");
+  assert.strictEqual(P.meta.timelineYears.length, 16, "Timeline should have 16 keyframes (2025..2100 step 5)");
+
+  const bundle = [
+    "const decodedGridCache = new Map();",
+    extractFunction(appSrc, "decodePreviewGrid"),
+    extractFunction(appSrc, "samplePreviewGrid"),
+    extractFunction(appSrc, "computeRegionalMeanDt"),
+    "return { decodePreviewGrid, samplePreviewGrid, computeRegionalMeanDt };"
+  ].join("\n");
+  const { decodePreviewGrid, computeRegionalMeanDt } = new Function(bundle)();
+
+  const { nLon, nLat } = P.meta.grid;
+  ["scen7-vl", "scen7-m", "scen7-h"].forEach(s => {
+    const sc = P.scenarios[s];
+    assert(sc && sc.models.length >= 1, `${s} must include at least 1 real CMIP7-AFT model`);
+    ["near", "late"].forEach(w => {
+      const win = sc.windows[w];
+      const decoded = decodePreviewGrid(win.mean, P.meta);
+      assert.strictEqual(decoded.length, nLon * nLat, `${s}.${w} grid length must match ${nLon}x${nLat}`);
+      assert(win.globalMean > 0 && win.globalMean < 10, `${s}.${w} globalMean (${win.globalMean}) must be physically plausible`);
+    });
+    assert.strictEqual(sc.timeline.frames.length, 16, `${s} must have 16 timeline keyframes`);
+    assert.strictEqual(decodePreviewGrid(sc.timeline.frames[15], P.meta).length, nLon * nLat, `${s} 2100 frame length must match`);
+  });
+
+  // High-emissions late-century global warming must exceed very-low late-century warming
+  assert(
+    P.scenarios["scen7-h"].windows.late.globalMean > P.scenarios["scen7-vl"].windows.late.globalMean,
+    "scen7-h late-century warming should exceed scen7-vl"
+  );
+  // High-emissions 2100 warming must exceed 2025 warming
+  assert(
+    P.scenarios["scen7-h"].timeline.globalMeans[15] > P.scenarios["scen7-h"].timeline.globalMeans[0] + 1.5,
+    "scen7-h 2100 warming should clearly exceed 2025 warming"
+  );
+
+  const lateHDecoded = decodePreviewGrid(P.scenarios["scen7-h"].windows.late.mean, P.meta);
+  const saLateH = computeRegionalMeanDt(lateHDecoded, P.meta.grid, -82, -56, -34, 13);
+  const arcticLateH = computeRegionalMeanDt(lateHDecoded, P.meta.grid, -180, 62, 180, 89);
+  assert(saLateH > 1.5 && saLateH < 9.0, `South America late scen7-h ΔT should be plausible, got ${saLateH}`);
+  assert(arcticLateH > saLateH, `Arctic amplification should hold in real CMIP7-AFT data (${arcticLateH.toFixed(2)} > ${saLateH.toFixed(2)})`);
+});
+
+// 8. Regression test: timelapse interpolation must never mutate cached keyframe grids across repeated loops
+const blendFloatArrays = new Function(`${extractFunction(appSrc, "blendFloatArrays")}; return blendFloatArrays;`)();
+
+test("blendFloatArrays never mutates cached keyframes across multi-loop timelapse playback", () => {
+  const f0 = new Float32Array([1.0, 2.0, 3.0]);
+  const f1 = new Float32Array([5.0, 6.0, 7.0]);
+  const f2 = new Float32Array([9.0, 10.0, 11.0]);
+  let scratch = null;
+  for (let loop = 0; loop < 3; loop++) {
+    for (const [a, b, t, expected0] of [
+      [f0, f1, 0, 1.0],
+      [f0, f1, 0.2, 1.8],
+      [f0, f1, 0.8, 4.2],
+      [f1, f2, 0, 5.0],
+      [f1, f2, 0.5, 7.0],
+      [f2, f2, 0, 9.0]
+    ]) {
+      scratch = blendFloatArrays(a, b, t, scratch);
+      assert(Math.abs(scratch[0] - expected0) < 1e-5, `Loop ${loop} t=${t}: expected ${expected0}, got ${scratch[0]}`);
+    }
+  }
+  assert.strictEqual(f0[0], 1.0, "f0 must never be mutated");
+  assert.strictEqual(f1[0], 5.0, "f1 must never be mutated");
+  assert.strictEqual(f2[0], 9.0, "f2 must never be mutated");
 });
 
 console.log(`\n${passed} tests passed.`);
