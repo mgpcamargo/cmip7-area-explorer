@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CMIP7 Area Explorer &amp; ESGF-NG Portal</title>
+  <title>CMIP7 Area Explorer</title>
   <meta name="description" content="Interactive geographic area selector, CMIP7 branded variable diagnostics, live ESGF-NG STAC dataset browser, and Python/CDO subset script builder." />
   <meta name="author" content="Marcelo G. P. Camargo" />
 
@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles/main.css?v=18" />
+  <link rel="stylesheet" href="styles/main.css?v=20" />
 </head>
 <body>
 
@@ -113,7 +113,6 @@
                 <button id="tool-draw" class="sm active" onclick="setToolMode('draw')" data-i18n="toolDraw">Draw Box</button>
                 <button id="tool-pan" class="sm" onclick="setToolMode('pan')" data-i18n="toolPan">Pan</button>
               </div>
-              <button class="sm" onclick="resetGlobal()" title="Select full globe (-90..90, -180..180)" data-i18n="btnGlobal" data-i18n-title="btnGlobalTitle">Global</button>
             </div>
           </div>
 
@@ -165,17 +164,18 @@
 
           <div class="presets">
             <span class="presets-label" data-i18n="regionsLabel">Regions:</span>
-            <button class="sm preset-btn" onclick="applyPreset('South America', -56, 13, -82, -34)" data-i18n="presetSouthAmerica">South America</button>
-            <button class="sm preset-btn" onclick="applyPreset('Amazon Basin', -20, 6, -79, -48)" data-i18n="presetAmazon">Amazon Basin</button>
-            <button class="sm preset-btn" onclick="applyPreset('North America', 15, 72, -168, -52)" data-i18n="presetNorthAmerica">North America</button>
-            <button class="sm preset-btn" onclick="applyPreset('Europe', 35, 71, -12, 40)" data-i18n="presetEurope">Europe</button>
-            <button class="sm preset-btn" onclick="applyPreset('Mediterranean', 30, 46, -6, 37)" data-i18n="presetMediterranean">Mediterranean</button>
-            <button class="sm preset-btn" onclick="applyPreset('Africa', -35, 37, -18, 52)" data-i18n="presetAfrica">Africa</button>
-            <button class="sm preset-btn" onclick="applyPreset('East Asia', 18, 54, 100, 146)" data-i18n="presetEastAsia">East Asia</button>
-            <button class="sm preset-btn" onclick="applyPreset('Australia &amp; NZ', -48, -10, 112, 179)" data-i18n="presetAustraliaNZ">Australia &amp; NZ</button>
-            <button class="sm preset-btn" onclick="applyPreset('Niño 3.4 (ENSO)', -5, 5, -170, -120)" data-i18n="presetNino34">Niño 3.4</button>
-            <button class="sm preset-btn" onclick="applyPreset('North Atlantic', 20, 65, -75, -5)" data-i18n="presetNorthAtlantic">North Atlantic</button>
-            <button class="sm preset-btn" onclick="applyPreset('Arctic', 66, 90, -180, 180)" data-i18n="presetArctic">Arctic</button>
+            <button type="button" class="sm preset-btn" onclick="resetGlobal()" title="Select full globe (-90..90, -180..180)" data-i18n="btnGlobal" data-i18n-title="btnGlobalTitle">Global</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreset('South America', -56, 13, -82, -34)" data-i18n="presetSouthAmerica">South America</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreset('Amazon Basin', -20, 6, -79, -48)" data-i18n="presetAmazon">Amazon Basin</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreset('North America', 15, 72, -168, -52)" data-i18n="presetNorthAmerica">North America</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreset('Europe', 35, 71, -12, 40)" data-i18n="presetEurope">Europe</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreset('Mediterranean', 30, 46, -6, 37)" data-i18n="presetMediterranean">Mediterranean</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreset('Africa', -35, 37, -18, 52)" data-i18n="presetAfrica">Africa</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreset('East Asia', 18, 54, 100, 146)" data-i18n="presetEastAsia">East Asia</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreset('Australia &amp; NZ', -48, -10, 112, 179)" data-i18n="presetAustraliaNZ">Australia &amp; NZ</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreset('Niño 3.4 (ENSO)', -5, 5, -170, -120)" data-i18n="presetNino34">Niño 3.4</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreset('North Atlantic', 20, 65, -75, -5)" data-i18n="presetNorthAtlantic">North Atlantic</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreset('Arctic', 66, 90, -180, 180)" data-i18n="presetArctic">Arctic</button>
           </div>
         </section>
 
@@ -610,33 +610,33 @@
             </label>
           </div>
 
-          <div class="presets-row">
+          <div class="presets">
             <span class="presets-label" data-i18n="regionsLabel">Regions:</span>
-            <button class="sm" onclick="applyPreviewPreset('Global', -90, 90, -180, 180)" data-i18n="btnGlobal">Global</button>
-            <button class="sm" onclick="applyPreviewPreset('South America', -56, 13, -82, -34)" data-i18n="presetSouthAmerica">South America</button>
-            <button class="sm" onclick="applyPreviewPreset('Amazon Basin', -20, 6, -79, -48)" data-i18n="presetAmazon">Amazon Basin</button>
-            <button class="sm" onclick="applyPreviewPreset('North America', 15, 72, -168, -52)" data-i18n="presetNorthAmerica">North America</button>
-            <button class="sm" onclick="applyPreviewPreset('Europe', 35, 71, -12, 36)" data-i18n="presetEurope">Europe</button>
-            <button class="sm" onclick="applyPreviewPreset('Mediterranean', 30, 46, -6, 36)" data-i18n="presetMediterranean">Mediterranean</button>
-            <button class="sm" onclick="applyPreviewPreset('Africa', -35, 37, -18, 52)" data-i18n="presetAfrica">Africa</button>
-            <button class="sm" onclick="applyPreviewPreset('East Asia', 18, 54, 98, 146)" data-i18n="presetEastAsia">East Asia</button>
-            <button class="sm" onclick="applyPreviewPreset('Australia & NZ', -47, -10, 112, 179)" data-i18n="presetAustraliaNZ">Australia &amp; NZ</button>
-            <button class="sm" onclick="applyPreviewPreset('Niño 3.4', -5, 5, -170, -120)" data-i18n="presetNino34">Niño 3.4</button>
-            <button class="sm" onclick="applyPreviewPreset('North Atlantic', 15, 65, -75, -5)" data-i18n="presetNorthAtlantic">North Atlantic</button>
-            <button class="sm" onclick="applyPreviewPreset('Arctic', 62, 89, -180, 180)" data-i18n="presetArctic">Arctic</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreviewPreset('Global', -90, 90, -180, 180)" title="Select full globe (-90..90, -180..180)" data-i18n="btnGlobal" data-i18n-title="btnGlobalTitle">Global</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreviewPreset('South America', -56, 13, -82, -34)" data-i18n="presetSouthAmerica">South America</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreviewPreset('Amazon Basin', -20, 6, -79, -48)" data-i18n="presetAmazon">Amazon Basin</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreviewPreset('North America', 15, 72, -168, -52)" data-i18n="presetNorthAmerica">North America</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreviewPreset('Europe', 35, 71, -12, 40)" data-i18n="presetEurope">Europe</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreviewPreset('Mediterranean', 30, 46, -6, 37)" data-i18n="presetMediterranean">Mediterranean</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreviewPreset('Africa', -35, 37, -18, 52)" data-i18n="presetAfrica">Africa</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreviewPreset('East Asia', 18, 54, 100, 146)" data-i18n="presetEastAsia">East Asia</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreviewPreset('Australia &amp; NZ', -48, -10, 112, 179)" data-i18n="presetAustraliaNZ">Australia &amp; NZ</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreviewPreset('Niño 3.4 (ENSO)', -5, 5, -170, -120)" data-i18n="presetNino34">Niño 3.4</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreviewPreset('North Atlantic', 20, 65, -75, -5)" data-i18n="presetNorthAtlantic">North Atlantic</button>
+            <button type="button" class="sm preset-btn" onclick="applyPreviewPreset('Arctic', 66, 90, -180, 180)" data-i18n="presetArctic">Arctic</button>
           </div>
         </section>
 
         <aside class="card preview-side-card" data-gloss-scope>
           <div class="bounds-header">
             <h2 data-i18n="prevSideTitle">Regional Warming Summary</h2>
-            <span id="prev-region-pill" class="region-badge">South America</span>
+            <span id="prev-region-pill" class="region-tag mono">Global</span>
           </div>
 
           <div class="prev-hero-stat">
             <div class="prev-hero-top">
               <span id="prev-stat-scen" class="mono prev-scen-tag">scen7-h · 2070–2100</span>
-              <span id="prev-stat-coords" class="mono muted small">[-56°..13°, -82°..-34°]</span>
+              <span id="prev-stat-coords" class="mono muted small">[-90°..90°, -180°..180°]</span>
             </div>
             <div class="prev-hero-val-row">
               <div id="prev-stat-mean" class="prev-big-num mono">+0.0 °C</div>
@@ -947,7 +947,7 @@
 
   <script src="data/world-50m.js?v=2"></script>
   <script src="data/cmip7-warming-preview.js?v=2"></script>
-  <script src="src/i18n.js?v=14"></script>
-  <script src="src/app.js?v=24"></script>
+  <script src="src/i18n.js?v=15"></script>
+  <script src="src/app.js?v=25"></script>
 </body>
 </html>

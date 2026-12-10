@@ -2337,9 +2337,16 @@ html:not(.light) .qs-keep-in-mind {
 }
 
 .prev-scen-tag {
-  font-size: 0.72rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 0.84rem;
   font-weight: 700;
-  color: var(--primary);
+  letter-spacing: 0.01em;
+  color: var(--fg);
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
 }
 
 .prev-hero-val-row {
@@ -2505,27 +2512,29 @@ html:not(.light) .qs-keep-in-mind {
 .prev-tl-ticks {
   display: flex;
   justify-content: space-between;
-  font-size: 0.67rem;
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--fg-muted);
 }
 
 .prev-tl-readout {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .prev-year-badge {
   display: inline-block;
-  padding: 3px 8px;
-  border-radius: 5px;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
-  color: var(--primary);
-  font-size: 0.78rem;
-  font-weight: 700;
-  min-width: 78px;
+  padding: 5px 13px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface-alt);
+  color: var(--fg);
+  font-size: 1.08rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  min-width: 98px;
   text-align: center;
 }
 

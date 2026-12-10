@@ -20,7 +20,7 @@
   const TRANSLATIONS = {
     en: {
       htmlLang: "en",
-      pageTitle: "CMIP7 Area Explorer & ESGF-NG Portal",
+      pageTitle: "CMIP7 Area Explorer",
       subtitle: "Preview, sort, and download state-of-the-art climate projection datasets.",
       navExplorer: "Area Explorer",
       navGuides: "Guides",
@@ -651,7 +651,7 @@
 
     pt: {
       htmlLang: "pt-BR",
-      pageTitle: "CMIP7 Area Explorer · Portal ESGF-NG",
+      pageTitle: "CMIP7 Area Explorer",
       subtitle: "Visualize, filtre e baixe dados de projeções climáticas de última geração.",
       navExplorer: "Explorador de Área",
       navGuides: "Guias",
@@ -1282,7 +1282,7 @@
 
     es: {
       htmlLang: "es",
-      pageTitle: "CMIP7 Area Explorer · Portal ESGF-NG",
+      pageTitle: "CMIP7 Area Explorer",
       subtitle: "Explora, filtra y descarga datos de proyecciones climáticas de última generación.",
       navExplorer: "Explorador de Áreas",
       navGuides: "Guías",

@@ -2144,6 +2144,13 @@ esgpull download
     }
     if (target === "explorer") drawMap();
     else if (target === "preview") {
+      if (!state.previewOpenedOnce) {
+        state.previewOpenedOnce = true;
+        if (state.regionName === "South America" && state.latMin === -56 && state.latMax === 13 && state.lonMin === -82 && state.lonMax === -34) {
+          applyPreviewPreset("Global", -90, 90, -180, 180);
+          return;
+        }
+      }
       centerPreviewGlobeOnBox(false);
       renderPreviewPanel();
     }
