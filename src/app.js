@@ -3242,8 +3242,26 @@ esgpull download
     };
   }
 
+  function getPreviewPad(W) {
+    return W < 800 ? 8 : 20;
+  }
+
+  function syncPreviewCanvasSize() {
+    if (!previewCanvas) return;
+    const isNarrow = window.innerWidth <= 680;
+    const targetW = isNarrow ? (state.previewView === "3d" ? 640 : 720) : 960;
+    const targetH = isNarrow ? (state.previewView === "3d" ? 580 : 440) : 500;
+    if (previewCanvas.width !== targetW || previewCanvas.height !== targetH) {
+      previewCanvas.width = targetW;
+      previewCanvas.height = targetH;
+      prevOffCanvas = null;
+      clampPreviewPan(targetW, targetH);
+    }
+  }
+
   function drawPreviewMap(precomputedActive) {
     if (!previewCanvas || !pctx) return;
+    syncPreviewCanvasSize();
     const active = precomputedActive || getActivePreviewData();
     const W = previewCanvas.width;
     const H = previewCanvas.height;
@@ -3258,9 +3276,9 @@ esgpull download
     pctx.fillStyle = isLight ? "#eaf0f8" : "#040c26";
     pctx.fillRect(0, 0, W, H);
 
-    const offW = 480;
-    const offH = 250;
-    if (!prevOffCanvas) {
+    const offW = Math.round(W / 2);
+    const offH = Math.round(H / 2);
+    if (!prevOffCanvas || prevOffCanvas.width !== offW || prevOffCanvas.height !== offH) {
       prevOffCanvas = document.createElement("canvas");
       prevOffCanvas.width = offW;
       prevOffCanvas.height = offH;
@@ -3275,7 +3293,7 @@ esgpull download
 
     if (state.previewView === "2d") {
       clampPreviewPan(W, H);
-      const padFull = 20;
+      const padFull = getPreviewPad(W);
       const pad = padFull * (offW / W);
       const usableW = offW - pad * 2;
       const usableH = offH - pad * 2;
@@ -3568,6 +3586,12 @@ esgpull download
     }
   }
 
+  function getPreviewDefaultHud() {
+    const mobile = window.innerWidth <= 680;
+    if (state.previewView === "3d") return tr(mobile ? "prevHud3DMobile" : "prevHud3D");
+    return tr(mobile ? "prevHud2DMobile" : "prevHud2D");
+  }
+
   function renderPreviewPanel() {
     const wrap = document.querySelector(".preview-map-wrap");
     if (wrap) wrap.classList.toggle("mode-3d", state.previewView === "3d");
@@ -3600,7 +3624,7 @@ esgpull download
     }
 
     const hud = document.getElementById("preview-hud");
-    if (hud && !prevInteract.dragging) hud.textContent = state.previewView === "3d" ? tr("prevHud3D") : tr("prevHud2D");
+    if (hud && !prevInteract.dragging) hud.textContent = getPreviewDefaultHud();
 
     const active = getActivePreviewData();
     drawPreviewMap(active);
@@ -3872,6 +3896,18 @@ esgpull download
   }
 
   if (previewCanvas) {
+    const prevTouchPts = new Map();
+    let prevPinchDist = 0;
+
+    let prevResizeTimer = null;
+    window.addEventListener("resize", () => {
+      if (prevResizeTimer) clearTimeout(prevResizeTimer);
+      prevResizeTimer = setTimeout(() => {
+        syncPreviewCanvasSize();
+        drawPreviewMap();
+      }, 120);
+    }, { passive: true });
+
     previewCanvas.addEventListener("wheel", (e) => {
       e.preventDefault();
       const r = previewCanvas.getBoundingClientRect();
@@ -3889,6 +3925,16 @@ esgpull download
       const r = previewCanvas.getBoundingClientRect();
       const sx = (e.clientX - r.left) * (previewCanvas.width / r.width);
       const sy = (e.clientY - r.top) * (previewCanvas.height / r.height);
+      prevTouchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+      if (prevTouchPts.size === 2) {
+        const pts = Array.from(prevTouchPts.values());
+        prevPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        prevInteract = { dragging: true, mode: "pinch", lastX: 0, lastY: 0, downX: 0, downY: 0 };
+        previewCanvas.setPointerCapture(e.pointerId);
+        return;
+      }
+
       if (state.previewView === "3d") {
         if (prevGlideAnim) { cancelAnimationFrame(prevGlideAnim); prevGlideAnim = null; }
         prevInteract = { dragging: true, mode: "3d", lastX: e.clientX, lastY: e.clientY, downX: e.clientX, downY: e.clientY, startLon: 0, startLat: 0 };
@@ -3905,7 +3951,7 @@ esgpull download
         };
         previewCanvas.style.cursor = "grabbing";
       } else {
-        const g = unprojPreviewNE(sx, sy, previewCanvas.width, previewCanvas.height, 20);
+        const g = unprojPreviewNE(sx, sy, previewCanvas.width, previewCanvas.height, getPreviewPad(previewCanvas.width));
         if (!g) return;
         prevInteract = { dragging: true, mode: "2d", lastX: e.clientX, lastY: e.clientY, downX: e.clientX, downY: e.clientY, startLon: Math.round(g.lon), startLat: Math.round(g.lat) };
       }
@@ -3916,6 +3962,21 @@ esgpull download
       const r = previewCanvas.getBoundingClientRect();
       const sx = (e.clientX - r.left) * (previewCanvas.width / r.width);
       const sy = (e.clientY - r.top) * (previewCanvas.height / r.height);
+
+      if (prevTouchPts.has(e.pointerId)) {
+        prevTouchPts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      }
+      if (prevInteract.dragging && prevInteract.mode === "pinch" && prevTouchPts.size === 2) {
+        const pts = Array.from(prevTouchPts.values());
+        const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        if (prevPinchDist > 8 && dist > 8) {
+          const midSx = (((pts[0].x + pts[1].x) / 2) - r.left) * (previewCanvas.width / r.width);
+          const midSy = (((pts[0].y + pts[1].y) / 2) - r.top) * (previewCanvas.height / r.height);
+          previewZoomAt(dist / prevPinchDist, midSx, midSy);
+          prevPinchDist = dist;
+        }
+        return;
+      }
 
       if (prevInteract.dragging && prevInteract.mode === "2d-pan") {
         const dx = (e.clientX - prevInteract.downX) * (previewCanvas.width / r.width);
@@ -3933,8 +3994,8 @@ esgpull download
         prevInteract.lastX = e.clientX;
         prevInteract.lastY = e.clientY;
         const rotScale = 1 / Math.max(1, Math.min(3.2, state.previewZoom));
-        state.previewGlobeLon = ((state.previewGlobeLon - dx * 0.38 * rotScale + 540) % 360) - 180;
-        state.previewGlobeLat = Math.max(-82, Math.min(82, state.previewGlobeLat + dy * 0.34 * rotScale));
+        state.previewGlobeLon = ((state.previewGlobeLon - dx * 0.42 * rotScale + 540) % 360) - 180;
+        state.previewGlobeLat = Math.max(-82, Math.min(82, state.previewGlobeLat + dy * 0.36 * rotScale));
         drawPreviewMap();
         return;
       }
@@ -3952,13 +4013,13 @@ esgpull download
               : tr("prevHudPoint", { lat: g.lat.toFixed(1), lon: g.lon.toFixed(1), dt: formatSignedDt(dt) });
           }
         } else if (hud) {
-          hud.textContent = tr("prevHud3D");
+          hud.textContent = getPreviewDefaultHud();
         }
         return;
       }
 
       if (state.previewView === "2d") {
-        const g = unprojPreviewNE(sx, sy, previewCanvas.width, previewCanvas.height, 20);
+        const g = unprojPreviewNE(sx, sy, previewCanvas.width, previewCanvas.height, getPreviewPad(previewCanvas.width));
         const hud = document.getElementById("preview-hud");
         if (g) {
           const moved = prevInteract.dragging && Math.hypot(e.clientX - prevInteract.downX, e.clientY - prevInteract.downY) >= 6;
@@ -3985,7 +4046,7 @@ esgpull download
               : tr("prevHudPoint", { lat: g.lat.toFixed(1), lon: g.lon.toFixed(1), dt: formatSignedDt(dt) });
           }
         } else if (hud) {
-          hud.textContent = tr("prevHud2D");
+          hud.textContent = getPreviewDefaultHud();
         }
       }
     });
@@ -3993,10 +4054,19 @@ esgpull download
     previewCanvas.addEventListener("pointerleave", () => {
       if (prevInteract.dragging) return;
       const hud = document.getElementById("preview-hud");
-      if (hud) hud.textContent = state.previewView === "3d" ? tr("prevHud3D") : tr("prevHud2D");
+      if (hud) hud.textContent = getPreviewDefaultHud();
     });
 
-    previewCanvas.addEventListener("pointerup", (e) => {
+    function onPreviewPointerEnd(e) {
+      prevTouchPts.delete(e.pointerId);
+      if (prevInteract.mode === "pinch") {
+        if (prevTouchPts.size < 2) {
+          prevPinchDist = 0;
+          prevInteract.dragging = false;
+          prevInteract.mode = null;
+        }
+        return;
+      }
       if (!prevInteract.dragging) return;
       const mode = prevInteract.mode;
       const dist = Math.hypot(e.clientX - prevInteract.downX, e.clientY - prevInteract.downY);
@@ -4007,10 +4077,10 @@ esgpull download
       if (mode === "2d-pan") {
         previewCanvas.style.cursor = "";
       } else if (dist < 6) {
-        // Click a country directly in 2D OR 3D Globe!
+        // Click/tap a country directly in 2D OR 3D Globe!
         const g = mode === "3d"
           ? unprojPreviewOrtho(sx, sy, state.previewGlobeLon, state.previewGlobeLat, previewCanvas.width / 2, previewCanvas.height / 2, getPreviewGlobeRadius(previewCanvas.width, previewCanvas.height))
-          : unprojPreviewNE(sx, sy, previewCanvas.width, previewCanvas.height, 20);
+          : unprojPreviewNE(sx, sy, previewCanvas.width, previewCanvas.height, getPreviewPad(previewCanvas.width));
         if (g) {
           const hit = findCountryAt(g.lon, g.lat);
           if (hit) selectPreviewCountry(hit);
@@ -4023,7 +4093,10 @@ esgpull download
       }
       prevInteract.dragging = false;
       prevInteract.mode = null;
-    });
+    }
+
+    previewCanvas.addEventListener("pointerup", onPreviewPointerEnd);
+    previewCanvas.addEventListener("pointercancel", onPreviewPointerEnd);
   }
 
   window.__onLanguageChanged = function () {
